@@ -62,16 +62,17 @@ def find_dataco() -> Path | None:
         [
             ROOT.parent / "archive" / "DataCoSupplyChainDataset.csv",
             ROOT / "data" / "raw" / "DataCoSupplyChainDataset.csv",
+            ROOT / "data" / "raw" / "DataCo_sample_100.csv",
         ]
     )
 
     for candidate in candidates:
         try:
             resolved = candidate.resolve()
+            if resolved.is_file() and resolved.suffix.lower() == ".csv":
+                return resolved
         except OSError:
             continue
-        if resolved.is_file():
-            return resolved
 
     return None
 
@@ -308,6 +309,65 @@ try:
         )
 except Exception as exc:
     fail_check("Scenario safety source check", str(exc))
+
+# Milestone 2: Digital Twin Graph Check
+try:
+    from tests.fixtures.synthetic_network import create_demo_supply_chain
+    twin = create_demo_supply_chain()
+    metrics = twin.compute_network_metrics()
+    path_res = twin.find_shortest_path("SUP-ASIA-01", "DC-US-ORD", "transit_time_days")
+    if metrics.total_nodes >= 9 and metrics.total_lanes >= 9 and path_res is not None:
+        pass_check("M2 Digital twin graph", f"{metrics.total_nodes} nodes, {metrics.total_lanes} lanes")
+    else:
+        fail_check("M2 Digital twin graph", f"unexpected metrics: {metrics}")
+except Exception as exc:
+    fail_check("M2 Digital twin graph", f"{type(exc).__name__}: {exc}")
+
+# Milestone 4: Cascading Disruption Simulation Check
+try:
+    from src.context.disruption import DisruptionCategory, DisruptionEvent, DisruptionSeverity
+    from src.network.models import GeoCoordinate
+    from src.simulation.cascade import CascadingEngine
+
+    test_evt = DisruptionEvent(
+        event_id="EVT-SMOKE-CHECK",
+        title="Port of LA Strike Check",
+        category=DisruptionCategory.LABOR_STRIKE,
+        severity=DisruptionSeverity.CRITICAL,
+        center_coordinates=GeoCoordinate(lat=33.7432, lon=-118.2673),
+        radius_km=45.0,
+        estimated_duration_hours=96.0,
+        affected_node_ids=["PORT-US-LAX"],
+    )
+    sim_res = CascadingEngine().simulate(twin, test_evt)
+    if sim_res.total_impacted_shipments > 0 and sim_res.financial_exposure.deterministic_scenario_exposure_usd > 0:
+        pass_check(
+            "M4 Disruption cascade engine",
+            f"{sim_res.total_impacted_nodes} nodes, {sim_res.total_impacted_shipments} shipments affected",
+        )
+    else:
+        fail_check("M4 Disruption cascade engine", "no shipments or exposure computed")
+except Exception as exc:
+    fail_check("M4 Disruption cascade engine", f"{type(exc).__name__}: {exc}")
+
+# Milestone 5: Prescriptive Recovery Optimizer (HiGHS MILP) Check
+try:
+    from src.optimization.recovery import RecoveryOptimizer
+    opt_res = RecoveryOptimizer().optimize(twin, sim_res)
+    if (
+        len(opt_res.pareto_frontier) == 4
+        and opt_res.staged_status == "STAGED_FOR_APPROVAL"
+        and opt_res.execution_performed is False
+        and opt_res.recommended_plan.solver_used == "HIGHS_MILP"
+    ):
+        pass_check(
+            "M5 Prescriptive recovery optimizer",
+            f"HiGHS MILP solved 4 Pareto profiles, runtime {opt_res.recommended_plan.solve_time_ms:.1f}ms",
+        )
+    else:
+        fail_check("M5 Prescriptive recovery optimizer", "invalid optimization result or boundary breach")
+except Exception as exc:
+    fail_check("M5 Prescriptive recovery optimizer", f"{type(exc).__name__}: {exc}")
 
 print()
 print("-" * 72)

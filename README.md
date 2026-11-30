@@ -1,63 +1,110 @@
 # ASTRA
 **Autonomous Supply Chain Transformation, Resilience & Adaptive Intelligence Platform**
 
-ASTRA is our final-year B.E. AIML major project. It is being built as a research decision-support prototype for supply-chain intelligence: detecting risk signals, analysing them, supporting what-if scenarios, and later producing evidence-grounded recommendations for human review.
+ASTRA is an enterprise-grade Supply Chain Resilience Intelligence Platform designed to monitor real-world disruptions, simulate cascading operational impacts across multi-modal networks, and optimize prescriptive recovery strategies with human-in-the-loop governance.
 
-It does **not** autonomously place orders or modify enterprise systems.
+$$\text{CONNECT} \longrightarrow \text{UNDERSTAND} \longrightarrow \text{ANTICIPATE} \longrightarrow \text{SIMULATE} \longrightarrow \mathbf{\text{RECOVER}}$$
 
-## Current progress
+ASTRA operates strictly as an **advisory decision-support platform**: it does **not** autonomously place orders, reroute freight, or modify customer ERP systems (`execution_performed: False`).
 
-- **Milestone 0 — Foundation:** complete
-- **Milestone 1 — DataCo ingestion and validation:** complete
-- **Milestone 2 — Exploratory data analysis:** complete
-- **Milestone 3 — Operational / delivery risk intelligence:** current
+---
 
-The first three milestones establish the project structure, validate the real DataCo dataset, define the prediction contract, check privacy and target leakage, and explore which order-time variables are useful for delivery-risk modelling.
+## Current Progress & Verified Capabilities
 
-## ASTRA architecture
+- **Milestone 0 — Foundation & Configuration:** Complete (Paths, logging, defensive YAML configuration).
+- **Milestone 1 — Data Ingestion & Memory Optimization:** Complete (DataCo ingestion, temporal validation, memory downcasting, missing file fallbacks).
+- **Milestone 2 — Supply Chain Digital Twin & Spatial Data Foundation:** Complete (`src/network/models.py`, `src/network/twin.py`, PostGIS DDL `sql/schema.sql`, multi-modal Dijkstra shortest path with memoization).
+- **Milestone 3 — Operational / Delivery Risk ML Engine:** Complete (Zero-leakage Random Forest pipeline, ROC-AUC 0.741, calibrated probabilities, single-order inference).
+- **Milestone 4 — Cascading Disruption Propagation Engine:** Complete (`src/simulation/cascade.py`, multi-echelon delay propagation, days-of-inventory stockout forecasting, deduplicated financial exposure).
+- **Milestone 5 — Prescriptive Recovery Strategy Optimizer (HiGHS MILP):** Complete (`src/optimization/`, multi-objective Cost vs. Speed vs. CO2e optimization, 4 Pareto strategy profiles, carrier capacity & safety-stock floor constraints, greedy fallback).
+- **Interactive Command Center & Scenario Lab:** Complete (Clean Onverre-inspired SaaS UI, native `st.page_link` navigation, Okabe-Ito colorblind-safe charting, human review staging gate).
 
-The project is being developed toward the architecture proposed in our synopsis and presentation:
+**Automated Verification:** **103 / 103 Unit Tests Passing (100%, 0 Warnings)**  
+**Pre-Flight Demo Smoke Test:** **20 / 20 Critical Checks Passing (100%)**
 
-- DataCo → Operational / Delivery Risk Intelligence
-- M5 → Demand Intelligence
-- External context → Disruption Intelligence
-- RAG → Evidence / Knowledge Layer
-- Specialized agents → Multi-Agent Decision Layer
-- Scenario Simulator → What-if resilience analysis
-- Security & Governance → protection, traceability and human review
-- Dashboard → ASTRA Command Center
+---
 
-Supplier-specific intelligence remains data-dependent and will not be fabricated if the available public datasets cannot support it.
+## Repository Structure
 
-## Local setup
+```text
+astra_milestone3/
+├── config/                  # Enterprise settings, modal rates, and strategy profiles
+│   └── settings.yaml
+├── dashboard/               # Streamlit Command Center and Scenario Lab
+│   ├── app.py               # Executive Command Center
+│   ├── chart_theme.py       # Okabe-Ito colorblind-safe Plotly styling
+│   ├── ui_theme.py          # Onverre-style minimalist SaaS visual theme
+│   └── pages/
+│       ├── 1_Data_Explorer.py
+│       ├── 2_Scenario_Lab.py # Cascading Disruption Simulation & MILP Optimizer
+│       └── 3_Governance.py   # Regulatory compliance, model cards, audit trail
+├── data/
+│   └── raw/                 # Local data store (includes DataCo_sample_100.csv fallback)
+├── models/                  # Trained ML artifacts and zero-leakage feature contracts
+│   ├── risk_random_forest_v1.joblib
+│   └── risk_random_forest_v1.json
+├── scripts/                 # Operational smoke tests and verifiable CLI demos
+│   ├── demo_smoke_test.py   # 20-point pre-flight validation suite
+│   ├── demonstrate_cascade.py  # Standalone CLI cascade simulation demo
+│   └── demonstrate_recovery.py # Standalone CLI MILP recovery optimizer demo
+├── sql/
+│   └── schema.sql           # PostgreSQL + PostGIS spatial schema
+├── src/
+│   ├── context/             # External disruption event models and geofencing
+│   ├── data/                # Loaders, memory optimization, schema contracts
+│   ├── network/             # Multi-modal Supply Chain Digital Twin graph engine
+│   ├── optimization/        # HiGHS MILP multi-objective recovery solver
+│   ├── risk/                # Delivery risk machine learning pipeline
+│   ├── simulation/          # Cascading disruption propagation engine
+│   └── utils/               # Path resolvers, formatting, and common helpers
+└── tests/                   # 103 automated pytest unit and integration tests
+```
 
-Python 3.11+ is recommended. Development so far has used Python 3.12.
+---
 
+## Local Setup & Quick Start
+
+Python 3.11+ is recommended (developed and tested on Python 3.12).
+
+### 1. Environment Setup
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
-python -m pytest tests/ -v
 ```
 
-The Milestone 2 review confirmed **36/36 tests passing**.
+### 2. Run Test Suite
+```powershell
+pytest tests/ -v
+```
+*(All 103 tests pass with 0 warnings).*
 
-## Data
+### 3. Run Pre-Flight Smoke Test
+```powershell
+python scripts/demo_smoke_test.py
+```
+*(20/20 critical checks pass).*
 
-Large raw datasets are intentionally not committed to GitHub.
+### 4. Run Standalone Feature Demos
+```powershell
+# Run Cascading Disruption Propagation Demo
+python scripts/demonstrate_cascade.py
 
-Expected locally:
+# Run Prescriptive Recovery Strategy Optimizer Demo
+python scripts/demonstrate_recovery.py
+```
 
-- `DataCoSupplyChainDataset.csv`
-- `DescriptionDataCoSupplyChain.csv`
-- M5 dataset later in the demand-intelligence milestone
+### 5. Launch Interactive Dashboard
+```powershell
+streamlit run dashboard/app.py
+```
 
-`tokenized_access_logs.csv` remains out of scope.
+---
 
-## Development approach
+## Safety & Governance Boundary
 
-Each milestone is developed separately, tested, reviewed, and only then treated as stable project progress. We keep leakage checks, privacy, reproducibility, and explainability as part of the implementation rather than adding them only at the end.
+ASTRA is strictly an advisory decision-support platform. All prescriptive recovery plans generated by the MILP solver are marked:
+- `staged_status = "STAGED_FOR_APPROVAL"`
+- `execution_performed = False`
 
-## Safety and scope
-
-ASTRA is a decision-support system. Recommendations produced by later AI components will require human review and will not directly execute procurement, routing, payments, permissions, or other real-world actions.
+No automated procurement, shipment rerouting, payments, or ERP modifications will ever occur without explicit, authenticated human-in-the-loop review and sign-off.

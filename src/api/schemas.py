@@ -1,0 +1,180 @@
+"""Pydantic v2 schemas for the ASTRA FastAPI service."""
+
+from __future__ import annotations
+
+from typing import Any, Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+
+class HealthResponse(BaseModel):
+    status: str
+    api_version: str
+    model_loaded: bool
+    model_metadata: dict[str, Any]
+    dataset_available: bool
+    dataset_path: str
+    dataset_rows: int
+    timestamp_utc: str
+
+
+class RiskPredictRequest(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    shipping_mode: str = Field(..., alias="Shipping Mode", examples=["Standard Class"])
+    payment_type: str = Field(..., alias="Type", examples=["DEBIT"])
+    market: str = Field(..., alias="Market", examples=["Europe"])
+    customer_segment: str = Field(..., alias="Customer Segment", examples=["Consumer"])
+    category_name: str = Field(..., alias="Category Name", examples=["Cleats"])
+    department_name: str = Field(..., alias="Department Name", examples=["Apparel"])
+    order_item_quantity: int = Field(..., alias="Order Item Quantity", ge=1, le=1000, examples=[2])
+    order_item_product_price: float = Field(
+        ..., alias="Order Item Product Price", gt=0, le=100000, examples=[120.0]
+    )
+    order_item_discount_rate: float = Field(
+        ..., alias="Order Item Discount Rate", ge=0.0, le=1.0, examples=[0.1]
+    )
+
+
+class FeatureExplanation(BaseModel):
+    feature: str
+    value: str | float | int
+    importance: float
+    impact_direction: str
+    note: str
+
+
+class RiskPredictResponse(BaseModel):
+    late_delivery_probability: float
+    predicted_class: int
+    risk_tier: Literal["LOW", "MEDIUM", "HIGH"]
+    model_version: str
+    threshold_note: str
+    feature_explanations: list[FeatureExplanation]
+
+
+class GroupRateRow(BaseModel):
+    category: str
+    sample_count: int
+    positive_count: int
+    positive_rate: float
+    low_sample_warning: bool
+
+
+class LeakageMetricSet(BaseModel):
+    label: str
+    features_used: list[str]
+    accuracy: float
+    precision: float
+    recall: float
+    f1: float
+    roc_auc: float
+    n_train: int
+    n_test: int
+    notes: str
+
+
+class LeakageComparison(BaseModel):
+    clean_split: LeakageMetricSet
+    leaked_split: LeakageMetricSet
+    explanation: str
+
+
+class EdaSummaryResponse(BaseModel):
+    dataset_name: str
+    total_rows: int
+    late_delivery_count: int
+    late_delivery_rate: float
+    avg_order_value_usd: float
+    date_range: dict[str, str]
+    distributions: dict[str, list[GroupRateRow]]
+    sample_orders: list[dict[str, Any]]
+    leakage_comparison: LeakageComparison
+
+
+class NetworkTwinResponse(BaseModel):
+    name: str
+    metrics: dict[str, Any]
+    nodes: list[dict[str, Any]]
+    lanes: list[dict[str, Any]]
+    shipments: list[dict[str, Any]]
+
+
+class CascadeSimulationRequest(BaseModel):
+    disrupted_node_ids: list[str] = Field(default_factory=lambda: ["PORT-US-LAX"])
+    disrupted_lane_ids: list[str] = Field(default_factory=list)
+    delay_hours: float = Field(default=96.0, ge=1.0, le=720.0)
+    radius_km: float = Field(default=45.0, ge=1.0, le=2000.0)
+    category: str = Field(default="PORT_CONGESTION")
+    severity: str = Field(default="HIGH")
+    preferred_profile: str = Field(default="BALANCED")
+    max_depth: int = Field(default=5, ge=1, le=10)
+
+
+class CascadeSimulationResponse(BaseModel):
+    disruption_event: dict[str, Any]
+    geofenced_node_ids: list[str]
+    cascade_result: dict[str, Any]
+    optimization_result: dict[str, Any]
+    execution_performed: Literal[False] = False
+
+
+class GovernanceApproveRequest(BaseModel):
+    reviewer_id: str = Field(..., min_length=2, max_length=120)
+    decision: Literal["APPROVED", "REJECTED", "DEFERRED"]
+    scenario_title: str = Field(default="Supply Chain Disruption Recovery Review")
+    plan_id: str | None = None
+    strategy_profile: str | None = None
+    disrupted_nodes: list[str] = Field(default_factory=list)
+    risk_probability: float | None = Field(default=None, ge=0.0, le=1.0)
+    notes: str = Field(default="", max_length=1000)
+
+
+class GovernanceLedgerEntry(BaseModel):
+    review_id: str
+    timestamp_utc: str
+    reviewer_id: str
+    decision: Literal["APPROVED", "REJECTED", "DEFERRED"]
+    scenario_title: str
+    plan_id: str | None = None
+    strategy_profile: str | None = None
+    disrupted_nodes: list[str] = Field(default_factory=list)
+    risk_probability: float | None = None
+    notes: str = ""
+    execution_performed: Literal[False] = False
+
+
+class GovernanceLedgerResponse(BaseModel):
+    total_entries: int
+    entries: list[GovernanceLedgerEntry]
+
+
+class GovernanceComplianceResponse(BaseModel):
+    model_card: dict[str, Any]
+    kpi_summary: dict[str, Any]
+    compliance_matrix: list[dict[str, str]]
+    security_controls: list[dict[str, str]]
+    operational_boundaries: list[dict[str, str]]
+    eu_ai_act_annex_iii: list[dict[str, str]]
+    nist_ai_rmf_mappings: list[dict[str, str]]
+
+
+class SignupRequest(BaseModel):
+    full_name: str = Field(..., min_length=2, max_length=100)
+    email: str = Field(..., min_length=5, max_length=150)
+    organization: str = Field(default="Enterprise Ops", max_length=120)
+    password: str = Field(..., min_length=8, max_length=128)
+
+
+class LoginRequest(BaseModel):
+    email: str = Field(..., min_length=5, max_length=150)
+    password: str = Field(..., min_length=1, max_length=128)
+
+
+class AuthUserResponse(BaseModel):
+    user_id: str
+    full_name: str
+    email: str
+    organization: str
+    role: str
+    token: str | None = None

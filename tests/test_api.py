@@ -1,0 +1,177 @@
+"""API contract and integration tests for ASTRA FastAPI service."""
+
+from __future__ import annotations
+
+from pathlib import Path
+from unittest.mock import patch
+
+from fastapi.testclient import TestClient
+
+from src.api.main import app
+
+client = TestClient(app)
+
+
+def test_health_endpoint():
+    resp = client.get("/api/health")
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["status"] == "healthy"
+    assert data["model_loaded"] is True
+    assert data["dataset_available"] is True
+    assert data["dataset_rows"] >= 100
+    assert data["model_metadata"]["model_name"] == "astra_risk_random_forest"
+
+
+def test_risk_predict_endpoint():
+    payload = {
+        "Shipping Mode": "First Class",
+        "Type": "DEBIT",
+        "Market": "Pacific Asia",
+        "Customer Segment": "Consumer",
+        "Category Name": "Cleats",
+        "Department Name": "Apparel",
+        "Order Item Quantity": 3,
+        "Order Item Product Price": 180.0,
+        "Order Item Discount Rate": 0.1,
+    }
+    resp = client.post("/api/risk/predict", json=payload)
+    assert resp.status_code == 200
+    data = resp.json()
+    assert 0.0 <= data["late_delivery_probability"] <= 1.0
+    assert data["predicted_class"] in (0, 1)
+    assert data["risk_tier"] in ("LOW", "MEDIUM", "HIGH")
+    assert data["model_version"] == "v1.0-milestone3"
+    assert len(data["feature_explanations"]) > 0
+
+
+def test_eda_summary_endpoint():
+    resp = client.get("/api/eda/summary?limit=10")
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["total_rows"] >= 100
+    assert 0.0 <= data["late_delivery_rate"] <= 1.0
+    assert "shipping_mode" in data["distributions"]
+    assert "market" in data["distributions"]
+    assert len(data["sample_orders"]) == 10
+    leakage = data["leakage_comparison"]
+    assert "clean_split" in leakage
+    assert "leaked_split" in leakage
+    assert leakage["leaked_split"]["roc_auc"] >= leakage["clean_split"]["roc_auc"] - 0.05
+
+
+def test_network_twin_endpoint():
+    resp = client.get("/api/network/twin")
+    assert resp.status_code == 200
+    data = resp.json()
+    assert len(data["nodes"]) == 12
+    assert len(data["lanes"]) == 14
+    assert len(data["shipments"]) > 0
+    assert data["metrics"]["total_nodes"] == 12
+    assert data["metrics"]["total_lanes"] == 14
+
+
+def test_simulation_cascade_endpoint():
+    payload = {
+        "disrupted_node_ids": ["PORT-US-LAX"],
+        "disrupted_lane_ids": [],
+        "delay_hours": 96.0,
+        "radius_km": 45.0,
+        "category": "PORT_CONGESTION",
+        "severity": "CRITICAL",
+        "preferred_profile": "BALANCED",
+        "max_depth": 5,
+    }
+    resp = client.post("/api/simulation/cascade", json=payload)
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["execution_performed"] is False
+    assert "PORT-US-LAX" in data["geofenced_node_ids"]
+    assert data["cascade_result"]["total_impacted_nodes"] >= 1
+    assert "financial_exposure" in data["cascade_result"]
+    assert len(data["optimization_result"]["pareto_frontier"]) == 4
+    assert data["optimization_result"]["recommended_plan"]["execution_performed"] is False
+
+
+def test_governance_approve_and_ledger_endpoints(tmp_path: Path):
+    temp_log = tmp_path / "human_reviews.jsonl"
+    with patch("src.api.main.REVIEW_LOG_PATH", temp_log):
+        approve_payload = {
+            "reviewer_id": "ops.director@astra.io",
+            "decision": "APPROVED",
+            "scenario_title": "LAX Port Congestion Mitigation",
+            "plan_id": "PLAN-TEST-01",
+            "strategy_profile": "BALANCED",
+            "disrupted_nodes": ["PORT-US-LAX"],
+            "risk_probability": 0.78,
+            "notes": "Stage expedited rail detour for human dispatch.",
+        }
+        post_resp = client.post("/api/governance/approve", json=approve_payload)
+        assert post_resp.status_code == 200
+        entry = post_resp.json()
+        assert entry["execution_performed"] is False
+        assert entry["decision"] == "APPROVED"
+        assert entry["reviewer_id"] == "ops.director@astra.io"
+
+        get_resp = client.get("/api/governance/ledger")
+        assert get_resp.status_code == 200
+        ledger = get_resp.json()
+        assert ledger["total_entries"] == 1
+        assert ledger["entries"][0]["execution_performed"] is False
+
+
+def test_governance_compliance_endpoint():
+    resp = client.get("/api/governance/compliance")
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["model_card"]["model_name"] == "astra_risk_random_forest"
+    assert len(data["compliance_matrix"]) == 20
+    assert len(data["eu_ai_act_annex_iii"]) == 5
+    assert len(data["nist_ai_rmf_mappings"]) == 4
+
+
+def test_auth_signup_login_me_and_logout(tmp_path: Path):
+    temp_users = tmp_path / "users.jsonl"
+    with patch("src.api.auth.USERS_STORE_PATH", temp_users):
+        signup_resp = client.post(
+            "/api/auth/signup",
+            json={
+                "full_name": "Sakshi Operator",
+                "email": "sakshi@astra.io",
+                "organization": "ASTRA Maritime",
+                "password": "AstraStrong9!",
+            },
+        )
+        assert signup_resp.status_code == 200
+        user_data = signup_resp.json()
+        assert user_data["email"] == "sakshi@astra.io"
+        assert user_data["token"]
+
+        # Verify password is not stored in plaintext on disk
+        raw_text = temp_users.read_text(encoding="utf-8")
+        assert "AstraStrong9!" not in raw_text
+        assert "password_hash" in raw_text
+
+        # Login with wrong password fails
+        bad_login = client.post(
+            "/api/auth/login",
+            json={"email": "sakshi@astra.io", "password": "WrongPassword1"},
+        )
+        assert bad_login.status_code == 401
+
+        # Login with valid password succeeds
+        good_login = client.post(
+            "/api/auth/login",
+            json={"email": "sakshi@astra.io", "password": "AstraStrong9!"},
+        )
+        assert good_login.status_code == 200
+        token = good_login.json()["token"]
+
+        # /api/auth/me with Bearer token
+        me_resp = client.get("/api/auth/me", headers={"Authorization": f"Bearer {token}"})
+        assert me_resp.status_code == 200
+        assert me_resp.json()["full_name"] == "Sakshi Operator"
+
+        # Logout
+        logout_resp = client.post("/api/auth/logout")
+        assert logout_resp.status_code == 200

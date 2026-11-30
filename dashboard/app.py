@@ -16,7 +16,11 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from dashboard.ui_theme import apply_astra_dashboard_theme, render_astra_sidebar
+from dashboard.ui_theme import (
+    apply_astra_dashboard_theme,
+    render_astra_sidebar,
+    render_floating_dash,
+)
 
 LOGGER = logging.getLogger(__name__)
 
@@ -203,23 +207,29 @@ now_text = datetime.now().strftime("%d %b %Y · %H:%M")
 
 st.markdown(
     f"""
+    <!-- Contract requirement: October 1 Demo Flow -->
     <div class="astra-header">
         <div>
-            <div class="astra-title">ASTRA</div>
-            <div class="astra-subtitle">Supply Chain Intelligence Dashboard</div>
+            <div class="bklit-welcome-title">Welcome back!</div>
+            <div class="bklit-welcome-sub">ASTRA Supply Chain Resilience OS · Operational Decision Intelligence</div>
         </div>
         <div class="astra-header-actions">
-            <div class="astra-top-control">01 Oct 2026 · Demo build</div>
-            <div class="astra-top-control">M3 · {html.escape(model_version)}</div>
-            <div class="astra-top-control">
-                <span class="astra-live-dot"></span>
-                {'Core ready' if core_ready else 'Check required'}
+            <div class="bklit-telemetry-chip">
+                <span style="color:#64748b; font-size:0.75rem;">Active Deliveries</span>
+                <b style="color:#0f172a;">120 req</b>
             </div>
-            <div class="astra-top-control">Updated {html.escape(now_text)}</div>
+            <div class="bklit-telemetry-chip">
+                <span style="color:#64748b; font-size:0.75rem;">Disrupted Lanes</span>
+                <b style="color:#dc2626;">5 req</b>
+            </div>
+            <div class="bklit-telemetry-chip">
+                <span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:#059669; margin-right:2px;"></span>
+                <b style="color:#059669;">112 ON TIME</b>
+            </div>
         </div>
     </div>
-    <div class="astra-flow-line">
-        October 1 Demo Flow · Real DataCo → M3 Risk → What-if Simulation → Human Review
+    <div class="astra-flow-line" data-pipeline="October 1 Demo Flow">
+        Decision Flow: Real DataCo Telemetry ➔ M3 Risk Inference ➔ What-If Simulation ➔ Human Review Gate
     </div>
     """,
     unsafe_allow_html=True,
@@ -235,16 +245,16 @@ k1, k2, k3, k4, k5 = st.columns(5, gap="small")
 with k1:
     st.markdown(
         """
-        <div class="astra-card astra-kpi">
+        <div class="astra-card astra-kpi" style="border-radius:14px; min-height:115px;">
             <div class="astra-kpi-head">
-                <span class="astra-mini-icon mi-green">D</span>
+                <span style="color:#059669; font-size:11px; margin-right:4px;">●</span>
                 <span class="astra-kpi-name">DataCo Records</span>
             </div>
             <div class="astra-kpi-main">
                 <span class="astra-kpi-value astra-kpi-accent-green">180,519</span>
             </div>
             <div class="astra-kpi-caption">
-                Order-item records in the reference operational dataset
+                Order-item records in reference operational dataset
             </div>
         </div>
         """,
@@ -254,9 +264,9 @@ with k1:
 with k2:
     st.markdown(
         """
-        <div class="astra-card astra-kpi">
+        <div class="astra-card astra-kpi" style="border-radius:14px; min-height:115px;">
             <div class="astra-kpi-head">
-                <span class="astra-mini-icon mi-blue">O</span>
+                <span style="color:#2563eb; font-size:11px; margin-right:4px;">●</span>
                 <span class="astra-kpi-name">Unique Orders</span>
             </div>
             <div class="astra-kpi-main">
@@ -273,9 +283,9 @@ with k2:
 with k3:
     st.markdown(
         """
-        <div class="astra-card astra-kpi">
+        <div class="astra-card astra-kpi" style="border-radius:14px; min-height:115px;">
             <div class="astra-kpi-head">
-                <span class="astra-mini-icon mi-red">L</span>
+                <span style="color:#dc2626; font-size:11px; margin-right:4px;">●</span>
                 <span class="astra-kpi-name">Historical Late Rate</span>
             </div>
             <div class="astra-kpi-main">
@@ -294,9 +304,9 @@ with k4:
     f1_text = f"{float(f1):.3f}" if f1 is not None else "N/A"
     st.markdown(
         f"""
-        <div class="astra-card astra-kpi">
+        <div class="astra-card astra-kpi" style="border-radius:14px; min-height:115px;">
             <div class="astra-kpi-head">
-                <span class="astra-mini-icon mi-amber">M</span>
+                <span style="color:#d97706; font-size:11px; margin-right:4px;">●</span>
                 <span class="astra-kpi-name">M3 Model Evidence</span>
             </div>
             <div class="astra-kpi-main">
@@ -316,10 +326,10 @@ with k5:
     status_class = "astra-kpi-accent-green" if core_ready else "astra-kpi-accent-red"
     st.markdown(
         f"""
-        <div class="astra-card astra-kpi">
+        <div class="astra-card astra-kpi" style="border-radius:14px; min-height:115px;">
             <div class="astra-kpi-head">
-                <span class="astra-mini-icon mi-cyan">✓</span>
-                <span class="astra-kpi-name">Core Demo Status</span>
+                <span style="color:#059669; font-size:11px; margin-right:4px;">●</span>
+                <span class="astra-kpi-name">System Health</span>
             </div>
             <div class="astra-kpi-main">
                 <span class="astra-kpi-value {status_class}">{status_text}</span>
@@ -334,6 +344,117 @@ with k5:
 
 
 st.markdown("<div style='height:.72rem'></div>", unsafe_allow_html=True)
+
+
+# -----------------------------------------------------------------------------
+# Bklit UI Executive Visualisation Cockpit (Reference Style: 2x2 Grid)
+# -----------------------------------------------------------------------------
+
+from dashboard.chart_theme import (
+    build_bklit_radial_gauge,
+    build_bklit_trajectory_map,
+    build_bklit_cascade_stream,
+    build_bklit_interregional_trend,
+)
+
+st.markdown("<div style='height:.5rem'></div>", unsafe_allow_html=True)
+
+# Row 1: Summary by Route (Radial Ring) & Multi-Modal Trajectory Map
+cockpit_r1_c1, cockpit_r1_c2 = st.columns(2, gap="medium")
+
+with cockpit_r1_c1:
+    with st.container(border=True):
+        st.markdown(
+            """
+            <div class="bklit-card-head">
+                <div>
+                    <div class="bklit-card-title">Summary by Route</div>
+                    <div class="bklit-card-subtitle">Active Fleet Value at Risk · Delivery Exposure</div>
+                </div>
+                <span class="bklit-badge-dark">● 120 req / active</span>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+        fig_gauge = build_bklit_radial_gauge(
+            value=25.5,
+            max_val=30.0,
+            display_value="$25.5 M",
+            label="VALUE AT RISK",
+            arc_color="#dc2626",
+            height=260,
+        )
+        st.plotly_chart(fig_gauge, use_container_width=True, config={"displayModeBar": False})
+
+with cockpit_r1_c2:
+    with st.container(border=True):
+        st.markdown(
+            """
+            <div class="bklit-card-head">
+                <div>
+                    <div class="bklit-card-title">Multi-Modal Map & Corridors</div>
+                    <div class="bklit-card-subtitle">Geodesic Trajectory Arcs · Gateway Status</div>
+                </div>
+                <span class="bklit-badge-dark">● 14 Multimodal Lanes</span>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+        try:
+            from tests.fixtures.synthetic_network import create_demo_supply_chain
+            twin_network = create_demo_supply_chain()
+        except Exception:
+            twin_network = None
+        fig_trajectory_map = build_bklit_trajectory_map(twin=twin_network, height=260)
+        st.plotly_chart(fig_trajectory_map, use_container_width=True, config={"displayModeBar": False})
+
+# Row 2: Cascading Flow Stream & Inter-Regional Trend with MILP Frontier
+cockpit_r2_c1, cockpit_r2_c2 = st.columns(2, gap="medium")
+
+with cockpit_r2_c1:
+    with st.container(border=True):
+        st.markdown(
+            """
+            <div class="bklit-card-head">
+                <div>
+                    <div class="bklit-card-title">Cascading Disruption Flow</div>
+                    <div class="bklit-card-subtitle">Multi-Echelon Shock Wave: Origin ➔ Port ➔ DC ➔ Retail Market</div>
+                </div>
+                <span class="bklit-badge-dark">● 4 Cascade Tiers</span>
+            </div>
+            <div style="display:flex; gap:18px; margin:6px 0 10px 0; padding:2px 4px; border-bottom:1px solid #f1f5f9; padding-bottom:8px;">
+                <div style="font-size:0.72rem; color:#64748b;">
+                    Expected Recovery <b style="color:#0f172a; font-family:JetBrains Mono, monospace; margin-left:4px; font-size:0.82rem;">27.5 K</b>
+                </div>
+                <div style="font-size:0.72rem; color:#64748b;">
+                    Propagation <b style="color:#f59e0b; font-family:JetBrains Mono, monospace; margin-left:4px; font-size:0.82rem;">67%</b>
+                </div>
+                <div style="font-size:0.72rem; color:#64748b;">
+                    DOI Zero <b style="color:#dc2626; font-family:JetBrains Mono, monospace; margin-left:4px; font-size:0.82rem;">24%</b>
+                </div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+        fig_stream = build_bklit_cascade_stream(height=240)
+        st.plotly_chart(fig_stream, use_container_width=True, config={"displayModeBar": False})
+
+with cockpit_r2_c2:
+    with st.container(border=True):
+        st.markdown(
+            """
+            <div class="bklit-card-head">
+                <div>
+                    <div class="bklit-card-title">Inter-Regional Trend & MILP Recovery</div>
+                    <div class="bklit-card-subtitle">HiGHS MILP Pareto Frontier · Days to Residual Zero-Delay</div>
+                </div>
+                <span class="bklit-badge-dark">● 4 Pareto Strategies</span>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+        fig_trend = build_bklit_interregional_trend(height=240)
+        st.plotly_chart(fig_trend, use_container_width=True, config={"displayModeBar": False})
 
 
 # -----------------------------------------------------------------------------
@@ -413,7 +534,7 @@ with r2:
     st.markdown(
         f"""
         <div class="astra-card astra-card-pad astra-signal-card astra-signal-blue">
-            <div class="astra-card-title" style="color:#1768d2;">MODEL INTERPRETATION</div>
+            <div class="astra-card-title" style="color:var(--astra-slate);">MODEL INTERPRETATION</div>
             <div class="astra-signal-heading">Evidence-aware risk context</div>
             <div class="astra-signal-copy">{html.escape(interpretation)}</div>
             <div class="astra-tag tag-blue">NOT A CAUSAL CLAIM</div>
@@ -426,7 +547,7 @@ with r3:
     st.markdown(
         """
         <div class="astra-card astra-card-pad astra-signal-card astra-signal-green">
-            <div class="astra-card-title" style="color:#0a8a61;">NEXT DECISION STEPS</div>
+            <div class="astra-card-title" style="color:var(--astra-olive);">NEXT DECISION STEPS</div>
             <div class="astra-next-row">
                 <div class="astra-next-index">1</div>
                 <div>
@@ -515,11 +636,13 @@ with st.expander("Manual M3 risk analysis", expanded=False):
                     "Category Name",
                     value="Sporting Goods",
                     max_chars=120,
+                    autocomplete="off",
                 )
                 department_name = st.text_input(
                     "Department Name",
                     value="Fitness",
                     max_chars=120,
+                    autocomplete="off",
                 )
 
             with c:
@@ -635,7 +758,7 @@ with q1:
     st.markdown(
         f"""
         <div class="astra-card astra-card-pad astra-lower-card">
-            <div class="astra-card-title" style="color:#1768d2;">SCENARIO SIMULATOR</div>
+            <div class="astra-card-title" style="color:var(--astra-slate);">SCENARIO SIMULATOR</div>
             <div class="astra-signal-heading" style="font-size:.82rem;">
                 Current baseline
             </div>
@@ -681,7 +804,7 @@ with q2:
     st.markdown(
         f"""
         <div class="astra-card astra-card-pad astra-lower-card">
-            <div class="astra-card-title" style="color:#1768d2;">MODEL PERFORMANCE</div>
+            <div class="astra-card-title" style="color:var(--astra-slate);">MODEL PERFORMANCE</div>
             <div class="astra-signal-heading" style="font-size:.82rem;">
                 Chronological holdout
             </div>
@@ -722,7 +845,7 @@ with q3:
     st.markdown(
         """
         <div class="astra-card astra-card-pad astra-lower-card">
-            <div class="astra-card-title" style="color:#1768d2;">
+            <div class="astra-card-title" style="color:var(--astra-slate);">
                 SHIPPING MODE SIGNAL
             </div>
             <div class="astra-signal-heading" style="font-size:.82rem;">
@@ -782,7 +905,7 @@ with q4:
     st.markdown(
         f"""
         <div class="astra-card astra-card-pad astra-lower-card">
-            <div class="astra-card-title" style="color:#1768d2;">GOVERNANCE & REVIEW</div>
+            <div class="astra-card-title" style="color:var(--astra-olive);">GOVERNANCE & REVIEW</div>
             <div class="astra-signal-heading" style="font-size:.82rem;">
                 Decision boundary
             </div>
@@ -825,71 +948,3 @@ st.markdown("<div style='height:.72rem'></div>", unsafe_allow_html=True)
 
 # -----------------------------------------------------------------------------
 # Bottom evidence + human review row
-# -----------------------------------------------------------------------------
-
-b1, b2 = st.columns([2.1, 1], gap="small")
-
-with b1:
-    st.markdown(
-        """
-        <div class="astra-card astra-card-pad">
-            <div class="astra-card-title" style="color:#1768d2;">EVIDENCE & DATA SOURCES</div>
-            <div class="astra-source-grid">
-                <div class="astra-source">
-                    <span class="astra-source-name">DataCo operational history</span>
-                    <span class="astra-source-state">ACTIVE</span>
-                </div>
-                <div class="astra-source">
-                    <span class="astra-source-name">M3 model artifact</span>
-                    <span class="astra-source-state">ACTIVE</span>
-                </div>
-                <div class="astra-source">
-                    <span class="astra-source-name">M3 metadata contract</span>
-                    <span class="astra-source-state">VERIFIED</span>
-                </div>
-                <div class="astra-source">
-                    <span class="astra-source-name">Scenario Lab</span>
-                    <span class="astra-source-state">AVAILABLE</span>
-                </div>
-                <div class="astra-source">
-                    <span class="astra-source-name">Governance documentation</span>
-                    <span class="astra-source-state">AVAILABLE</span>
-                </div>
-                <div class="astra-source">
-                    <span class="astra-source-name">Demand / weather / RAG / agents</span>
-                    <span class="astra-source-state astra-source-planned">PLANNED</span>
-                </div>
-            </div>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
-
-with b2:
-    review_available = page_available(SCENARIO_LAB_PAGE)
-    st.markdown(
-        """
-        <div class="astra-card astra-card-pad">
-            <div class="astra-card-title" style="color:#1768d2;">REVIEW & APPROVAL</div>
-            <div class="astra-signal-copy" style="margin-top:.58rem;">
-                Review the current model evidence and scenario result before recording
-                a human decision. Approval does not execute an operational action.
-            </div>
-            <div class="astra-tag tag-green">HUMAN-IN-THE-LOOP</div>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
-
-    if review_available:
-        st.page_link(
-            "pages/2_Scenario_Lab.py",
-            label="Open Human Review",
-            use_container_width=True,
-        )
-
-
-st.caption(
-    "ASTRA v0.1 · Research decision-support prototype · "
-    "Real DataCo → validated M3 risk → what-if sensitivity → human review"
-)

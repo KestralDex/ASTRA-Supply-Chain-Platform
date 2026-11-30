@@ -23,3 +23,66 @@ logging:
   log_file: logs/astra.log
 
 random_seed: 42
+
+optimization:
+  solver: highs_milp
+  timeout_seconds: 3.0
+  budget_cap_usd: 150000.0
+  carbon_ceiling_multiplier: 3.5  # max +250% emissions increase over baseline
+  sla:
+    baseline_daily_penalty_rate: 0.02
+    priority_daily_penalty_rate: 0.035
+    hard_breach_horizon_days: 14.0
+    dc_stockout_penalty_per_unit_usd: 25.0
+    plant_stockout_penalty_per_unit_usd: 75.0
+  transshipment:
+    cost_per_unit_usd: 3.50
+    domestic_transit_days: 2.0
+    international_transit_days: 4.0
+    safety_stock_floor_ratio: 0.25
+  alt_supplier:
+    cost_premium_ratio: 0.20
+    lead_time_days: 2.5
+    capacity_units_per_day: 4000.0
+  modal_rates:
+    AIR_EXPEDITE:
+      cost_multiplier: 6.0
+      transit_time_days: 2.0
+      carbon_kg_per_unit: 14.5
+      capacity_units_per_day: 2500.0
+    EXPEDITED_ROAD:
+      cost_multiplier: 2.0
+      transit_time_days: 2.5
+      carbon_kg_per_unit: 3.2
+      capacity_units_per_day: 5000.0
+    MARITIME_REROUTE:
+      cost_multiplier: 1.15
+      transit_time_days: 22.0
+      carbon_kg_per_unit: 2.2
+      capacity_units_per_day: 8000.0
+    RAIL_DETOUR:
+      cost_multiplier: 1.0
+      transit_time_days: 4.0
+      carbon_kg_per_unit: 1.1
+      capacity_units_per_day: 10000.0
+  profiles:
+    BALANCED:
+      label: Balanced Resilience (Default)
+      w_cost: 0.45
+      w_delay: 0.40
+      w_carbon: 0.15
+    MAX_VELOCITY:
+      label: Maximum Velocity (Emergency)
+      w_cost: 0.15
+      w_delay: 0.75
+      w_carbon: 0.10
+    COST_CONSERVATION:
+      label: Cost Conservation (Budget)
+      w_cost: 0.70
+      w_delay: 0.20
+      w_carbon: 0.10
+    GREEN_DETOUR:
+      label: Green Detour (Low-Carbon)
+      w_cost: 0.35
+      w_delay: 0.25
+      w_carbon: 0.40

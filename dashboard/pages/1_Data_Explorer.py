@@ -32,9 +32,28 @@ PROJECT_ROOT = FILE_PATH.parents[2] if len(FILE_PATH.parents) >= 3 else Path.cwd
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from dashboard.ui_theme import apply_astra_theme, render_astra_sidebar
+from dashboard.chart_theme import (
+    PLOTLY_CONFIG,
+    SEMANTIC_OUTCOME_COLORS,
+    TEAL,
+    RED,
+    BLUE,
+    apply_chart_container_css,
+    period_labels,
+    style_bar,
+    style_donut,
+    style_line,
+)
+from dashboard.ui_theme import (
+    apply_astra_theme,
+    render_astra_sidebar,
+    render_floating_dash,
+    render_industrial_header,
+)
+from src.data.loaders import optimize_dataframe_memory
 
 apply_astra_theme("Data Explorer")
+apply_chart_container_css()
 render_astra_sidebar("data_explorer")
 
 load_dotenv(PROJECT_ROOT / ".env")
@@ -137,11 +156,6 @@ SENSITIVE_COLUMN_NAMES = {
     "Order Zipcode",
 }
 
-PLOTLY_CONFIG = {
-    "displaylogo": False,
-    "responsive": True,
-}
-
 try:
     from src.risk.train import (
         ALL_FEATURES as RISK_MODEL_FEATURES,
@@ -176,19 +190,20 @@ def resolve_dataset_path() -> Path | None:
         [
             PROJECT_ROOT.parent / "archive" / DATASET_FILENAME,
             PROJECT_ROOT / "data" / "raw" / DATASET_FILENAME,
+            PROJECT_ROOT / "data" / "raw" / "DataCo_sample_100.csv",
             Path.cwd() / "archive" / DATASET_FILENAME,
             Path.cwd() / "data" / "raw" / DATASET_FILENAME,
+            Path.cwd() / "data" / "raw" / "DataCo_sample_100.csv",
         ]
     )
 
     for candidate in candidates:
         try:
             resolved = candidate.resolve()
+            if resolved.is_file() and resolved.suffix.lower() == ".csv":
+                return resolved
         except OSError:
             continue
-
-        if resolved.is_file() and resolved.suffix.lower() == ".csv":
-            return resolved
 
     return None
 
@@ -205,6 +220,7 @@ def load_dataco(path_string: str, modified_ns: int) -> pd.DataFrame:
         encoding="latin-1",
         low_memory=False,
     )
+    frame = optimize_dataframe_memory(frame)
 
     raw_column_count = len(frame.columns)
 
@@ -251,48 +267,6 @@ def consistent_value(frame: pd.DataFrame, column: str) -> Any:
     if len(values) == 1:
         return values[0]
     return "MIXED"
-
-
-def style_figure(
-    figure,
-    *,
-    unified_hover: bool = False,
-    height: int = 440,
-):
-    """Apply a consistent, spacious layout so charts never feel compressed."""
-
-    figure.update_layout(
-        autosize=True,
-        height=height,
-        margin=dict(l=30, r=30, t=70, b=55),
-        legend_title_text="",
-        title=dict(
-            x=0.01,
-            xanchor="left",
-            font=dict(size=18),
-        ),
-        legend=dict(
-            orientation="h",
-            yanchor="bottom",
-            y=-0.22,
-            xanchor="left",
-            x=0,
-        ),
-    )
-
-    figure.update_xaxes(
-        automargin=True,
-        title_standoff=12,
-    )
-    figure.update_yaxes(
-        automargin=True,
-        title_standoff=12,
-    )
-
-    if unified_hover:
-        figure.update_layout(hovermode="x unified")
-
-    return figure
 
 
 def normalize_prediction_input(row: pd.Series) -> dict[str, Any]:
@@ -392,12 +366,19 @@ def load_m3_risk_assets(
 # Page header and dataset checks
 # -----------------------------------------------------------------------------
 
-st.title("ASTRA Data Explorer")
-st.caption("Supply Chain Visual Intelligence • Historical Data Analysis")
+render_industrial_header(
+    title="Data Explorer & Fleet Telemetry",
+    subtitle="Supply Chain Visual Intelligence · Historical Fleet Analytics",
+    section_code="FLEET TELEMETRY // PIPELINE 01",
+    model_version="Enterprise Production",
+    status_label="Fleet Online",
+    status_ok=True,
+    flow_line="Descriptive Telemetry · Pre-outcome Analysis · Safe Order Inspection ➔ Scenario Lab",
+)
 
 st.info(
-    "This page analyzes historical DataCo records. Historical outcome fields "
-    "are intentionally kept separate from ASTRA's prediction-time feature set."
+    "Fleet Telemetry: Historical shipment data and operational profiles. "
+    "Inspected orders can be directly transferred into Scenario Lab for sensitivity simulation."
 )
 
 DATASET_PATH = resolve_dataset_path()
@@ -591,21 +572,107 @@ total_sales = float(filtered_data["Sales"].sum())
 unique_countries = int(filtered_data["Order Country"].nunique())
 unique_categories = int(filtered_data["Category Name"].nunique())
 
-kpi1, kpi2, kpi3 = st.columns(3)
+kpi1, kpi2, kpi3 = st.columns(3, gap="small")
 with kpi1:
-    st.metric("Records Analyzed", f"{total_records:,}")
+    st.markdown(
+        f"""
+        <div class="astra-card astra-kpi">
+            <div class="astra-kpi-head">
+                <span class="astra-mini-icon mi-blue">R</span>
+                <span class="astra-kpi-name">Records Analyzed</span>
+            </div>
+            <div class="astra-kpi-main">
+                <span class="astra-kpi-value astra-kpi-accent-blue">{total_records:,}</span>
+            </div>
+            <div class="astra-kpi-caption">Active historical operational records in scope</div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
 with kpi2:
-    st.metric("Unique Orders Represented", f"{filtered_unique_orders:,}")
+    st.markdown(
+        f"""
+        <div class="astra-card astra-kpi">
+            <div class="astra-kpi-head">
+                <span class="astra-mini-icon mi-green">O</span>
+                <span class="astra-kpi-name">Unique Orders</span>
+            </div>
+            <div class="astra-kpi-main">
+                <span class="astra-kpi-value astra-kpi-accent-green">{filtered_unique_orders:,}</span>
+            </div>
+            <div class="astra-kpi-caption">Distinct customer orders across all shipping modes</div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
 with kpi3:
-    st.metric("Historical Late Rate", f"{late_rate:.2f}%")
+    st.markdown(
+        f"""
+        <div class="astra-card astra-kpi">
+            <div class="astra-kpi-head">
+                <span class="astra-mini-icon mi-amber">L</span>
+                <span class="astra-kpi-name">Historical Late Rate</span>
+            </div>
+            <div class="astra-kpi-main">
+                <span class="astra-kpi-value astra-kpi-accent-amber">{late_rate:.2f}%</span>
+            </div>
+            <div class="astra-kpi-caption">Descriptive late delivery outcome frequency</div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
 
-kpi4, kpi5, kpi6 = st.columns(3)
+st.markdown("<div style='height:.45rem'></div>", unsafe_allow_html=True)
+
+kpi4, kpi5, kpi6 = st.columns(3, gap="small")
 with kpi4:
-    st.metric("Total Sales", f"${total_sales:,.0f}")
+    st.markdown(
+        f"""
+        <div class="astra-card astra-kpi">
+            <div class="astra-kpi-head">
+                <span class="astra-mini-icon mi-green">$</span>
+                <span class="astra-kpi-name">Total Sales</span>
+            </div>
+            <div class="astra-kpi-main">
+                <span class="astra-kpi-value astra-kpi-accent-green">${total_sales:,.0f}</span>
+            </div>
+            <div class="astra-kpi-caption">Aggregated gross order volume in scope</div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
 with kpi5:
-    st.metric("Countries", f"{unique_countries:,}")
+    st.markdown(
+        f"""
+        <div class="astra-card astra-kpi">
+            <div class="astra-kpi-head">
+                <span class="astra-mini-icon mi-cyan">C</span>
+                <span class="astra-kpi-name">Destination Countries</span>
+            </div>
+            <div class="astra-kpi-main">
+                <span class="astra-kpi-value">{unique_countries:,}</span>
+            </div>
+            <div class="astra-kpi-caption">Distinct geographic delivery territories</div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
 with kpi6:
-    st.metric("Product Categories", f"{unique_categories:,}")
+    st.markdown(
+        f"""
+        <div class="astra-card astra-kpi">
+            <div class="astra-kpi-head">
+                <span class="astra-mini-icon mi-blue">P</span>
+                <span class="astra-kpi-name">Product Categories</span>
+            </div>
+            <div class="astra-kpi-main">
+                <span class="astra-kpi-value astra-kpi-accent-blue">{unique_categories:,}</span>
+            </div>
+            <div class="astra-kpi-caption">Active merchandise departments cataloged</div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
 
 st.caption(
     "Late rate is descriptive and record-level; it is not the output of the "
@@ -651,15 +718,19 @@ with delivery_tab:
         delivery_counts,
         names="Delivery Outcome",
         values="Records",
+        color="Delivery Outcome",
+        color_discrete_map=SEMANTIC_OUTCOME_COLORS,
         hole=0.55,
         title="Historical Delivery Outcomes",
     )
-    fig_delivery.update_traces(
-        textposition="inside",
-        textinfo="percent+label",
+    style_donut(
+        fig_delivery,
+        total=int(delivery_counts["Records"].sum()),
+        subtitle="Share of records delivered on time vs. late in the current scope",
+        height=460,
     )
     st.plotly_chart(
-        style_figure(fig_delivery, height=460),
+        fig_delivery,
         use_container_width=True,
         config=PLOTLY_CONFIG,
         key="delivery_outcome_chart",
@@ -681,16 +752,15 @@ with delivery_tab:
         title="Historical Late Rate by Shipping Mode",
         text_auto=".1f",
     )
-    fig_shipping.update_yaxes(
-        range=[0, 100],
-        title="Late Rate (%)",
-    )
-    fig_shipping.update_traces(
-        textposition="outside",
-        cliponaxis=False,
+    style_bar(
+        fig_shipping,
+        kind="percent",
+        highlight_max=True,
+        subtitle="Share of records flagged late · highest rate highlighted",
+        height=470,
     )
     st.plotly_chart(
-        style_figure(fig_shipping, height=470),
+        fig_shipping,
         use_container_width=True,
         config=PLOTLY_CONFIG,
         key="shipping_risk_chart",
@@ -721,12 +791,14 @@ with geography_tab:
         title="Record Volume by Market",
         text_auto=True,
     )
-    fig_market.update_traces(
-        textposition="outside",
-        cliponaxis=False,
+    style_bar(
+        fig_market,
+        kind="count",
+        subtitle="Number of historical order-item records",
+        height=470,
     )
     st.plotly_chart(
-        style_figure(fig_market, height=470),
+        fig_market,
         use_container_width=True,
         config=PLOTLY_CONFIG,
         key="market_volume_chart",
@@ -748,16 +820,15 @@ with geography_tab:
         title="Historical Late Rate by Market",
         text_auto=".1f",
     )
-    fig_market_risk.update_yaxes(
-        range=[0, 100],
-        title="Late Rate (%)",
-    )
-    fig_market_risk.update_traces(
-        textposition="outside",
-        cliponaxis=False,
+    style_bar(
+        fig_market_risk,
+        kind="percent",
+        highlight_max=True,
+        subtitle="Share of records flagged late · highest rate highlighted",
+        height=470,
     )
     st.plotly_chart(
-        style_figure(fig_market_risk, height=470),
+        fig_market_risk,
         use_container_width=True,
         config=PLOTLY_CONFIG,
         key="market_risk_chart",
@@ -790,15 +861,16 @@ with product_tab:
         title="Top 10 Product Categories by Record Volume",
         text_auto=True,
     )
-    fig_categories.update_traces(
-        textposition="outside",
-        cliponaxis=False,
+    style_bar(
+        fig_categories,
+        kind="count",
+        orientation="h",
+        subtitle="Number of historical order-item records",
+        height=560,
     )
-    fig_categories.update_layout(
-        yaxis=dict(categoryorder="total ascending"),
-    )
+    fig_categories.update_yaxes(categoryorder="total ascending")
     st.plotly_chart(
-        style_figure(fig_categories, height=560),
+        fig_categories,
         use_container_width=True,
         config=PLOTLY_CONFIG,
         key="product_category_chart",
@@ -857,23 +929,30 @@ with temporal_tab:
             * 100
         )
 
+        # Display-only: readable period names for tooltips ("Q2 2017").
+        temporal_intelligence["Period Label"] = period_labels(
+            temporal_intelligence["Period"], granularity
+        )
+
         fig_records_time = px.line(
             temporal_intelligence,
             x="Period",
             y="Records",
             title=f"{granularity}ly Record Activity",
             markers=True,
+            custom_data=["Period Label"],
         )
-        fig_records_time.update_layout(
-            xaxis_title=granularity,
-            yaxis_title="Records",
+        style_line(
+            fig_records_time,
+            granularity=granularity,
+            kind="count",
+            color=BLUE,
+            metric_name="Records",
+            subtitle=f"Order-item records per {granularity.lower()}",
+            height=440,
         )
         st.plotly_chart(
-            style_figure(
-                fig_records_time,
-                unified_hover=True,
-                height=470,
-            ),
+            fig_records_time,
             use_container_width=True,
             config=PLOTLY_CONFIG,
             key="temporal_record_activity_chart",
@@ -885,17 +964,19 @@ with temporal_tab:
             y="Sales",
             title=f"{granularity}ly Sales Activity",
             markers=True,
+            custom_data=["Period Label"],
         )
-        fig_sales_time.update_layout(
-            xaxis_title=granularity,
-            yaxis_title="Sales",
+        style_line(
+            fig_sales_time,
+            granularity=granularity,
+            kind="currency",
+            color=TEAL,
+            metric_name="Sales",
+            subtitle=f"Total sales (USD) per {granularity.lower()}",
+            height=440,
         )
         st.plotly_chart(
-            style_figure(
-                fig_sales_time,
-                unified_hover=True,
-                height=470,
-            ),
+            fig_sales_time,
             use_container_width=True,
             config=PLOTLY_CONFIG,
             key="temporal_sales_chart",
@@ -907,18 +988,19 @@ with temporal_tab:
             y="Late Rate (%)",
             title="Historical Late Delivery Rate Over Time",
             markers=True,
+            custom_data=["Period Label"],
         )
-        fig_late_time.update_layout(
-            xaxis_title=granularity,
-            yaxis_title="Late Rate (%)",
-            yaxis_range=[0, 100],
+        style_line(
+            fig_late_time,
+            granularity=granularity,
+            kind="percent",
+            color=RED,
+            metric_name="Late rate",
+            subtitle=f"Share of records flagged late per {granularity.lower()}",
+            height=440,
         )
         st.plotly_chart(
-            style_figure(
-                fig_late_time,
-                unified_hover=True,
-                height=470,
-            ),
+            fig_late_time,
             use_container_width=True,
             config=PLOTLY_CONFIG,
             key="temporal_late_rate_chart",
@@ -945,13 +1027,34 @@ if candidate_order_ids.empty:
 candidate_order_ids_int = sorted(int(value) for value in candidate_order_ids)
 candidate_order_id_set = set(candidate_order_ids_int)
 default_order_id = candidate_order_ids_int[0]
+current_order_val = st.session_state.get("astra_selected_order_val", str(default_order_id))
 
 st.caption(f"{len(candidate_order_ids_int):,} unique orders match the current scope.")
 
+st.markdown("<div style='font-size:.64rem;font-weight:720;color:var(--astra-muted);letter-spacing:.04em;text-transform:uppercase;margin-bottom:.28rem;'>Tactile Sample Order Quick-Picks</div>", unsafe_allow_html=True)
+q1, q2, q3 = st.columns(3)
+sample_1 = candidate_order_ids_int[0]
+sample_2 = candidate_order_ids_int[len(candidate_order_ids_int) // 3]
+sample_3 = candidate_order_ids_int[(len(candidate_order_ids_int) * 2) // 3]
+
+with q1:
+    if st.button(f"📌 Sample #{sample_1}", key="btn_samp_1", use_container_width=True):
+        current_order_val = str(sample_1)
+        st.session_state["astra_selected_order_val"] = current_order_val
+with q2:
+    if st.button(f"⚡ Sample #{sample_2}", key="btn_samp_2", use_container_width=True):
+        current_order_val = str(sample_2)
+        st.session_state["astra_selected_order_val"] = current_order_val
+with q3:
+    if st.button(f"📦 Sample #{sample_3}", key="btn_samp_3", use_container_width=True):
+        current_order_val = str(sample_3)
+        st.session_state["astra_selected_order_val"] = current_order_val
+
 order_id_text = st.text_input(
     "Order ID",
-    value=str(default_order_id),
+    value=current_order_val,
     help="Enter a DataCo Order Id. Text input is used instead of a 65k-item dropdown for speed.",
+    autocomplete="off",
 )
 
 try:
@@ -1406,3 +1509,5 @@ st.caption(
     "ASTRA Data Explorer is historical decision-support tooling. It does not "
     "execute procurement, logistics or supplier actions."
 )
+
+render_floating_dash("data_explorer")

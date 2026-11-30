@@ -99,3 +99,27 @@ def test_governance_documents_exist():
 
     for name in expected:
         assert (ROOT / "docs" / name).is_file(), f"Missing governance doc: {name}"
+
+
+def test_render_industrial_header_interface():
+    """Verify render_industrial_header signature compatibility across all dashboard pages."""
+    from dashboard.ui_theme import render_industrial_header
+
+    # Test legacy keyword args
+    render_industrial_header(
+        subtitle="Test Subtitle",
+        section_code="FLEET TELEMETRY // PIPELINE 01",
+        model_version="Enterprise Production",
+        status_label="Fleet Online",
+        status_ok=True,
+        flow_line="Descriptive Telemetry · Pre-outcome Analysis",
+    )
+
+    # Test minimal signature
+    render_industrial_header(
+        title="Minimal Title",
+        subtitle="Minimal Subtitle",
+        eyebrow="ASTRA",
+        badge_text="ADVISORY",
+        badge_tone="olive",
+    )
