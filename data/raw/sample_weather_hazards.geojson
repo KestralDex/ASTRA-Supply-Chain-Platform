@@ -1,0 +1,53 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "id": "NOAA-ALERT-2026-HURRICANE-01",
+      "properties": {
+        "event": "Tropical Storm / Hurricane Warning",
+        "headline": "Major Coastal Storm Surge & Gale Warnings near Southern California Bight",
+        "severity": "Extreme",
+        "urgency": "Immediate",
+        "category": "Met",
+        "delay_hours": 96.0,
+        "affected_corridors": ["PACIFIC_COASTAL", "TRANS_PACIFIC"],
+        "radius_km": 150.0,
+        "effective": "2026-11-30T00:00:00Z",
+        "expires": "2026-12-05T00:00:00Z"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [-119.5, 32.5],
+            [-117.0, 32.5],
+            [-117.0, 34.8],
+            [-119.5, 34.8],
+            [-119.5, 32.5]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "USGS-QUAKE-2026-TOK-02",
+      "properties": {
+        "event": "Seismic Disruption Event",
+        "headline": "Magnitude 6.8 Offshore Earthquake Tokyo Bay",
+        "severity": "Severe",
+        "urgency": "Immediate",
+        "category": "Geo",
+        "delay_hours": 72.0,
+        "affected_corridors": ["ASIA_PAC_FEEDER"],
+        "radius_km": 120.0,
+        "effective": "2026-11-29T12:00:00Z",
+        "expires": "2026-12-03T12:00:00Z"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [139.77, 35.68]
+      }
+    }
+  ]
+}
