@@ -1,31 +1,55 @@
 # ASTRA Architecture Status
 
-Tracks every major module against the synopsis/presentation's proposed
-architecture. Updated honestly as development progresses — a status
-here reflects what has actually been built and tested, not aspiration.
+Tracks every major module against the ASTRA production architecture. Statuses here reflect what has actually been built and verified in this repository.
 
-| Module | ASTRA role | Status | Notes |
+| Module | ASTRA Role | Status | Notes |
 |---|---|---|---|
-| Data Integration | Ingests raw sources | **IMPLEMENTED / evolving** | DataCo ingestion + validation done (Milestone 1). M5 ingestion not started. |
-| Operational / Delivery Risk Intelligence | Predicts late-delivery risk from DataCo | **PARTIALLY IMPLEMENTED** | Milestone 3: trained, evaluated, saved model + `predict_risk()` API. Not yet wired into any downstream layer. |
-| Demand Intelligence | Forecasts product demand from M5 | **PLANNED** | Milestone 4/5. No M5 data received yet. |
-| Disruption Intelligence | External context (weather/news) | **PLANNED** | Milestone 7. No API integration started. |
-| Supplier Risk Intelligence | Supplier-level risk signals | **DATA-DEPENDENT** | No supplier-level dataset identified yet — synopsis does not currently specify a source for this. |
-| RAG Evidence Layer | Retrieval-grounded evidence | **PLANNED** | Milestone 8. |
-| LLM Reasoning / Explanation | Evidence-grounded explanation & recommendation | **PLANNED** | Milestone 9. Milestone 3's risk module is numerical-only — no LLM layer yet. |
-| Impact Analysis | Cross-signal reasoning | **PLANNED** | Milestone 9-ish per synopsis's conceptual flow; depends on multiple intelligence modules existing first. |
-| Multi-Agent Decision Layer | Specialized agents coordinating outputs | **PLANNED** | Milestone 10. |
-| Scenario Simulator | What-if disruption simulation | **PLANNED** | Milestone 11. |
-| Security & Governance | Cross-cutting protection/traceability | **PARTIALLY IMPLEMENTED** | Secrets handling (`.env`), safe file loading, PII exclusion from ML/logs, and trusted-artifact-only model loading are in place. No authentication/RBAC (explicitly out of scope until justified per synopsis). |
-| ASTRA Command Center (dashboard) | Streamlit UI | **PLANNED** | Milestone 12. |
+| **Application Shell & Navigation** | Persistent 6-section sidebar + compact Governance icon | **IMPLEMENTED (Phase 1)** | `AppShell.tsx` + `DrawerContext.tsx` + `IntelligenceProvider`: Command Center, My Data (`/my-data`, alias `/explorer`), Market Discovery, Intelligence, Scenario Lab, Decision Center, compact Governance icon (`/governance`), `Ctrl+K` quick-jump, and `sessionStorage` workflow context. |
+| **Operational / Delivery Risk Intelligence** | Predicts pre-dispatch late-delivery risk | **IMPLEMENTED** | RandomForest (`models/risk_random_forest_v1.joblib`) via `src/risk/train.py` and `POST /api/risk/predict`. |
+| **My Data & Data Explorer** | Dataset catalog, quality, geospatial & cohort analytics | **PARTIALLY IMPLEMENTED** | `GET /api/eda/summary` and `GET /api/intelligence/catalog` expose 10 cataloged datasets across 7 categories with provenance/quality badges. Merchant CSV/Excel/JSON upload, column mapping, and duplicate checks are **PLANNED (Phase 2)**. |
+| **Market Discovery (ASTRA Connect)** | External sources, business & market discovery | **PARTIALLY IMPLEMENTED** | Route `/market-discovery` displays connected benchmark/hazard feeds and offline external connectors honestly. Extensible connector framework, NL search, and enquiry drafts are **PLANNED (Phase 3)**. |
+| **Intelligence Engine** | Combined internal + external entity & risk analysis | **PARTIALLY IMPLEMENTED** | Route `/intelligence` surfaces network bottlenecks, hazard alerts, and baseline risk with 1-click staging to Scenario Lab. Confidence-scored entity resolution (`ABC Metals Pvt Ltd` vs `Private Limited`) is **PLANNED (Phase 4)**. |
+| **Digital Twin & Scenario Lab** | Multi-tier cascade simulation & HiGHS MILP recovery | **IMPLEMENTED / EVOLVING** | `SupplyChainTwin`, `CascadingEngine`, `RecoveryOptimizer` (`POST /api/simulation/cascade`), ReactFlow twin graph, GeoJSON hazard map, and scenario comparison. Market-aware commodity/lead-time shocks and DB persistence are **PLANNED (Phase 5)**. |
+| **Decision Center** | Actionable recommendations & human approval gate | **PARTIALLY IMPLEMENTED** | Route `/decision-center` connects Scenario Lab recommendations to `POST /api/governance/approve` and `GET /api/governance/ledger` (`execution_performed=False`). Market Discovery enquiry handoff is **PLANNED (Phase 6)**. |
+| **Security, Governance & Persistence** | Auth, RBAC, compliance matrix, audit ledger | **PARTIALLY IMPLEMENTED** | PBKDF2-HMAC-SHA256 + HMAC session cookies (`src/api/auth.py`), 20-control compliance matrix, EU AI Act & NIST RMF mappings. `sql/schema.sql` (PostgreSQL + PostGIS) is defined; runtime DB persistence & backend RBAC enforcement are **PLANNED (Phase 7)**. |
 
-## What Milestone 3 actually delivers
+---
 
-Operational / Delivery Risk Intelligence moves from PLANNED to
-**PARTIALLY IMPLEMENTED**: a trained, evaluated risk-classification
-model with a clean `predict_risk()` function returning a probability +
-class + model version. It is a working module on its own — it is not
-yet connected to Impact Analysis, Agents, Simulation, or the Dashboard,
-none of which exist yet. No functionality described above is
-fabricated to look more complete than it is; PLANNED means genuinely
-not started.
+## User Experience (UX) Navigation & Workflow Tree
+
+```text
+ASTRA Entry
+├── / (Landing Page — Direct Access Workspace, 12-Node Geodesic Hero)
+├── /login & /signup (Optional PBKDF2 + HMAC Session Auth)
+└── Workspace Shell (Persistent Sidebar + Top Breadcrumb/Context Bar + Ctrl+K Quick Jump)
+    ├── Command Center (/command-center)
+    │   ├── Delivery Risk Gauge & Pre-Dispatch Feature Explanations
+    │   └── Risk Driver Detail Drawer
+    ├── 01 My Data (/my-data, preserved alias /explorer)
+    │   ├── 7-Category Dataset Catalogue & Provenance/Quality Badges
+    │   ├── Geospatial Infrastructure & Hazard Map (Click-to-Filter & Stage)
+    │   ├── Multi-Modal Analytics (Orders, Freight Benchmarks, GLEC CO2, Leakage)
+    │   └── Dataset Metadata Slide-Over Drawer
+    ├── 02 Market Discovery (/market-discovery)
+    │   ├── External Market & Hazard Source Provenance Table
+    │   └── ASTRA Connect Discovery Workspace (Phase 3)
+    ├── 03 Intelligence (/intelligence)
+    │   ├── Bottleneck & Hazard Exposure Diagnostics
+    │   └── One-Click Entity Handoff → Scenario Lab
+    ├── 04 Scenario Lab (/simulator)
+    │   ├── Disruption Parameter Rail (8 Presets, Severity, Duration, Radius, Capacity, Buffer)
+    │   ├── Interactive Digital Twin Graph (@xyflow/react) & Geospatial Map Toggle
+    │   ├── Cascade Propagation, Before/After Table & HiGHS MILP Pareto Frontier
+    │   └── Side-by-Side Scenario History Comparison
+    ├── 05 Decision Center (/decision-center)
+    │   ├── Latest Recommended Recovery Plan & Cost/Mitigation/Carbon Summary
+    │   └── Human Approval Gate (execution_performed=False) & Audit Ledger
+    └── [Compact Shield Icon] Governance & Settings (/governance)
+        ├── Compliance Matrix (20 Controls), EU AI Act Annex III, NIST AI RMF
+        └── Persistent Human Approval Audit Ledger
+```
+
+### Cross-Stage UX Flows
+- **Primary Workflow**: `My Data → Market Discovery → Intelligence → Scenario Lab → Decision Center → Action & Monitoring`
+- **Context Preservation**: `IntelligenceProvider` persists `workflowContext` (`selectedBusiness`, `selectedLocation`, `selectedProduct`, `selectedSupplierId`, `timeRange`), `activeDatasetIds`, `stagedEntity`, and `scenarioHistory` in `sessionStorage` across route transitions.
+- **Non-Blocking States**: Every workspace provides explicit loading skeletons, retryable error banners, and empty-state CTAs, and never fabricates live external data when connectors are offline.

@@ -175,3 +175,25 @@ def test_auth_signup_login_me_and_logout(tmp_path: Path):
         # Logout
         logout_resp = client.post("/api/auth/logout")
         assert logout_resp.status_code == 200
+
+
+def test_intelligence_catalog() -> None:
+    resp = client.get("/api/intelligence/catalog")
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["summary"]["total_datasets"] >= 8
+    assert body["summary"]["active_datasets"] >= 6
+    assert len(body["datasets"]) == body["summary"]["total_datasets"]
+    categories = {d["category"] for d in body["datasets"]}
+    assert {
+        "GEOSPATIAL_INFRASTRUCTURE",
+        "WEATHER_CLIMATE",
+        "NATURAL_DISASTERS",
+        "MARITIME_TRANSPORT",
+        "TRADE_ECONOMICS",
+        "OPERATIONAL_SUPPLY_CHAINS",
+        "DISRUPTION_INTELLIGENCE",
+    }.issubset(categories)
+    assert len(body["freight_benchmarks"]) >= 1
+    assert len(body["emissions_factors"]) >= 1
+    assert len(body["weather_hazards"]) >= 1

@@ -100,6 +100,51 @@ class NetworkTwinResponse(BaseModel):
     shipments: list[dict[str, Any]]
 
 
+class DatasetCatalogItem(BaseModel):
+    dataset_id: str
+    name: str
+    provider: str
+    category: Literal[
+        "GEOSPATIAL_INFRASTRUCTURE",
+        "WEATHER_CLIMATE",
+        "NATURAL_DISASTERS",
+        "MARITIME_TRANSPORT",
+        "TRADE_ECONOMICS",
+        "OPERATIONAL_SUPPLY_CHAINS",
+        "DISRUPTION_INTELLIGENCE",
+    ]
+    provenance: Literal[
+        "HISTORICAL_DATASET",
+        "BENCHMARK_REFERENCE",
+        "SYNTHETIC_DEMO",
+        "UNAVAILABLE",
+    ]
+    verification_status: Literal["VERIFIED", "DEMO_FIXTURE", "NOT_CONNECTED"]
+    availability: Literal["ACTIVE", "UNAVAILABLE"]
+    geographic_coverage: str
+    historical_coverage: str
+    data_format: str
+    api_endpoint: str
+    update_frequency: str
+    last_ingested_utc: str | None = None
+    license: str
+    commercial_use: str
+    quality_score: float | None = None
+    completeness_pct: float | None = None
+    record_count: int
+    entity_scope: list[str] = Field(default_factory=list)
+    description: str
+
+
+class IntelligenceCatalogResponse(BaseModel):
+    generated_at_utc: str
+    summary: dict[str, Any]
+    datasets: list[DatasetCatalogItem]
+    weather_hazards: list[dict[str, Any]]
+    freight_benchmarks: list[dict[str, Any]]
+    emissions_factors: list[dict[str, Any]]
+
+
 class CascadeSimulationRequest(BaseModel):
     disrupted_node_ids: list[str] = Field(default_factory=lambda: ["PORT-US-LAX"])
     disrupted_lane_ids: list[str] = Field(default_factory=list)

@@ -48,17 +48,17 @@ export default function GovernancePage() {
     <div className="space-y-8">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-3xl font-semibold tracking-tight text-astra-ink">
+          <h1 className="text-3xl font-semibold tracking-tight text-white">
             Governance &amp; Compliance
           </h1>
-          <p className="mt-1.5 text-sm text-astra-muted">
+          <p className="mt-1.5 text-sm text-slate-400">
             Model documentation, regulatory disclosures, and the human approval audit ledger.
           </p>
         </div>
         <button
           type="button"
           onClick={loadAll}
-          className="inline-flex items-center gap-1.5 rounded-full border border-astra-line bg-white px-4 py-2 text-xs font-medium text-astra-text hover:bg-astra-subtle"
+          className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.08] bg-white/[0.05] px-4 py-2 text-xs font-medium text-slate-300 hover:bg-white/[0.05]/[0.04]"
         >
           <RefreshCw className="h-3.5 w-3.5" /> Refresh Ledger
         </button>
@@ -70,7 +70,7 @@ export default function GovernancePage() {
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
         <Card>
           <CardContent className="p-4">
-            <div className="text-xs text-astra-muted">Tracked Controls</div>
+            <div className="text-xs text-slate-400">Tracked Controls</div>
             <div className="mt-1 font-mono text-2xl font-semibold text-astra-accent">
               {kpi?.tracked_controls ?? 20}
             </div>
@@ -78,7 +78,7 @@ export default function GovernancePage() {
         </Card>
         <Card>
           <CardContent className="p-4">
-            <div className="text-xs text-astra-muted">Implemented</div>
+            <div className="text-xs text-slate-400">Implemented</div>
             <div className="mt-1 font-mono text-2xl font-semibold text-astra-emerald">
               {kpi?.implemented ?? 12}
             </div>
@@ -86,15 +86,15 @@ export default function GovernancePage() {
         </Card>
         <Card>
           <CardContent className="p-4">
-            <div className="text-xs text-astra-muted">Inherent By Design</div>
-            <div className="mt-1 font-mono text-2xl font-semibold text-astra-ink">
+            <div className="text-xs text-slate-400">Inherent By Design</div>
+            <div className="mt-1 font-mono text-2xl font-semibold text-white">
               {kpi?.inherent_by_design ?? 2}
             </div>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="p-4">
-            <div className="text-xs text-astra-muted">Non-Applicable</div>
+            <div className="text-xs text-slate-400">Non-Applicable</div>
             <div className="mt-1 font-mono text-2xl font-semibold text-astra-amber">
               {kpi?.non_applicable ?? 6}
             </div>
@@ -102,7 +102,7 @@ export default function GovernancePage() {
         </Card>
         <Card>
           <CardContent className="p-4">
-            <div className="text-xs text-astra-muted">Release Status</div>
+            <div className="text-xs text-slate-400">Release Status</div>
             <div className="mt-1 font-mono text-2xl font-semibold text-astra-emerald">
               {kpi?.release_status ?? "PASS"}
             </div>
@@ -118,7 +118,7 @@ export default function GovernancePage() {
               <Lock className="h-4 w-4 text-astra-emerald" />
               Staged Human Approval Ledger (execution_performed: False)
             </CardTitle>
-            <p className="mt-0.5 text-xs text-astra-muted">
+            <p className="mt-0.5 text-xs text-slate-400">
               Every operator review is recorded locally in logs/human_reviews.jsonl with zero autonomous execution.
             </p>
           </div>
@@ -126,7 +126,7 @@ export default function GovernancePage() {
         </CardHeader>
         <CardContent className="overflow-x-auto p-0">
           <table className="w-full text-left text-xs">
-            <thead className="border-b border-astra-line bg-astra-subtle font-mono text-[10px] uppercase text-astra-muted">
+            <thead className="border-b border-white/[0.08] bg-white/[0.05]/[0.04] font-mono text-[10px] uppercase text-slate-400">
               <tr>
                 <th className="px-4 py-2.5">Review ID</th>
                 <th className="px-4 py-2.5">Timestamp (UTC)</th>
@@ -145,15 +145,15 @@ export default function GovernancePage() {
                 </tr>
               ) : ledger.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="px-4 py-6 text-center text-astra-muted">
+                  <td colSpan={6} className="px-4 py-6 text-center text-slate-400">
                     No staged approvals yet. Stage a plan from Scenario Lab to populate this ledger.
                   </td>
                 </tr>
               ) : (
                 ledger.map((row) => (
-                  <tr key={row.review_id} className="hover:bg-slate-50/80">
-                    <td className="px-4 py-2.5 font-mono text-astra-ink">{row.review_id}</td>
-                    <td className="px-4 py-2.5 font-mono text-astra-muted">
+                  <tr key={row.review_id} className="hover:bg-white/[0.03]/80">
+                    <td className="px-4 py-2.5 font-mono text-white">{row.review_id}</td>
+                    <td className="px-4 py-2.5 font-mono text-slate-400">
                       {new Date(row.timestamp_utc).toLocaleString()}
                     </td>
                     <td className="px-4 py-2.5 font-medium">{row.reviewer_id}</td>
@@ -171,8 +171,8 @@ export default function GovernancePage() {
                       </Badge>
                     </td>
                     <td className="px-4 py-2.5">
-                      <div className="font-medium text-astra-ink">{row.scenario_title}</div>
-                      {row.notes && <div className="text-[11px] text-astra-muted">{row.notes}</div>}
+                      <div className="font-medium text-white">{row.scenario_title}</div>
+                      {row.notes && <div className="text-[11px] text-slate-400">{row.notes}</div>}
                     </td>
                     <td className="px-4 py-2.5">
                       <Badge variant="blue">False</Badge>
@@ -196,27 +196,27 @@ export default function GovernancePage() {
               <Skeleton className="h-48 w-full" />
             ) : (
               <>
-                <div className="grid grid-cols-2 gap-2 rounded-lg bg-astra-subtle p-3">
+                <div className="grid grid-cols-2 gap-2 rounded-lg bg-white/[0.05]/[0.04] p-3">
                   <div>
-                    <div className="text-astra-muted">Model</div>
-                    <div className="font-mono font-semibold text-astra-ink">{mc.model_name}</div>
+                    <div className="text-slate-400">Model</div>
+                    <div className="font-mono font-semibold text-white">{mc.model_name}</div>
                   </div>
                   <div>
-                    <div className="text-astra-muted">Version</div>
-                    <div className="font-mono font-semibold text-astra-ink">{mc.model_version}</div>
+                    <div className="text-slate-400">Version</div>
+                    <div className="font-mono font-semibold text-white">{mc.model_version}</div>
                   </div>
                   <div>
-                    <div className="text-astra-muted">Target</div>
-                    <div className="font-mono text-astra-ink">{mc.target}</div>
+                    <div className="text-slate-400">Target</div>
+                    <div className="font-mono text-white">{mc.target}</div>
                   </div>
                   <div>
-                    <div className="text-astra-muted">Moment</div>
-                    <div className="text-astra-ink">{mc.prediction_moment}</div>
+                    <div className="text-slate-400">Moment</div>
+                    <div className="text-white">{mc.prediction_moment}</div>
                   </div>
                 </div>
                 <div>
-                  <div className="mb-1.5 font-semibold text-astra-ink">Known Limitations</div>
-                  <ul className="list-disc space-y-1 pl-4 text-astra-muted">
+                  <div className="mb-1.5 font-semibold text-white">Known Limitations</div>
+                  <ul className="list-disc space-y-1 pl-4 text-slate-400">
                     {(mc.known_limitations || []).map((lim, i) => (
                       <li key={i}>{lim}</li>
                     ))}
@@ -236,39 +236,39 @@ export default function GovernancePage() {
           </CardHeader>
           <CardContent className="space-y-4 text-xs">
             <div>
-              <h4 className="mb-2 font-mono text-[11px] uppercase tracking-wider text-astra-muted">
+              <h4 className="mb-2 font-mono text-[11px] uppercase tracking-wider text-slate-400">
                 EU AI Act High-Risk Disclosures
               </h4>
               <div className="space-y-2">
                 {(compliance?.eu_ai_act_annex_iii || []).map((item) => (
                   <div
                     key={item.article}
-                    className="rounded-lg border border-astra-line p-2.5"
+                    className="rounded-lg border border-white/[0.08] p-2.5"
                   >
                     <div className="flex items-center justify-between">
-                      <span className="font-semibold text-astra-ink">{item.article}</span>
+                      <span className="font-semibold text-white">{item.article}</span>
                       <Badge variant="emerald">{item.status}</Badge>
                     </div>
-                    <p className="mt-1 text-astra-muted">{item.evidence}</p>
+                    <p className="mt-1 text-slate-400">{item.evidence}</p>
                   </div>
                 ))}
               </div>
             </div>
 
             <div>
-              <h4 className="mb-2 font-mono text-[11px] uppercase tracking-wider text-astra-muted">
+              <h4 className="mb-2 font-mono text-[11px] uppercase tracking-wider text-slate-400">
                 NIST AI RMF Core Functions
               </h4>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 {(compliance?.nist_ai_rmf_mappings || []).map((m) => (
                   <div
                     key={m.function}
-                    className="rounded-lg border border-astra-line bg-astra-subtle p-2.5"
+                    className="rounded-lg border border-white/[0.08] bg-white/[0.05]/[0.04] p-2.5"
                   >
                     <div className="font-mono font-semibold text-astra-accent">
                       {m.function} ({m.control})
                     </div>
-                    <p className="mt-1 text-astra-text">{m.implementation}</p>
+                    <p className="mt-1 text-slate-300">{m.implementation}</p>
                   </div>
                 ))}
               </div>

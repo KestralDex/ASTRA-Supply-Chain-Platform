@@ -160,6 +160,101 @@ export interface NetworkTwinResponse {
   shipments: TwinShipment[];
 }
 
+export type DatasetCategoryKey =
+  | "GEOSPATIAL_INFRASTRUCTURE"
+  | "WEATHER_CLIMATE"
+  | "NATURAL_DISASTERS"
+  | "MARITIME_TRANSPORT"
+  | "TRADE_ECONOMICS"
+  | "OPERATIONAL_SUPPLY_CHAINS"
+  | "DISRUPTION_INTELLIGENCE";
+
+export interface DatasetCatalogItem {
+  dataset_id: string;
+  name: string;
+  provider: string;
+  category: DatasetCategoryKey;
+  provenance: "HISTORICAL_DATASET" | "BENCHMARK_REFERENCE" | "SYNTHETIC_DEMO" | "UNAVAILABLE";
+  verification_status: "VERIFIED" | "DEMO_FIXTURE" | "NOT_CONNECTED";
+  availability: "ACTIVE" | "UNAVAILABLE";
+  geographic_coverage: string;
+  historical_coverage: string;
+  data_format: string;
+  api_endpoint: string;
+  update_frequency: string;
+  last_ingested_utc: string | null;
+  license: string;
+  commercial_use: string;
+  quality_score: number | null;
+  completeness_pct: number | null;
+  record_count: number;
+  entity_scope: string[];
+  description: string;
+}
+
+export interface WeatherHazardFeature {
+  type: string;
+  id: string;
+  properties: {
+    event: string;
+    headline: string;
+    severity: string;
+    urgency: string;
+    category: string;
+    delay_hours: number;
+    affected_corridors: string[];
+    radius_km: number;
+    effective: string;
+    expires: string;
+  };
+  geometry: {
+    type: "Point" | "Polygon";
+    coordinates: number[] | number[][][];
+  };
+}
+
+export interface FreightBenchmarkRow {
+  origin_region: string;
+  destination_region: string;
+  transport_mode: string;
+  standard_cost_per_unit_usd: number;
+  expedited_cost_per_unit_usd: number;
+  standard_transit_days: number;
+  expedited_transit_days: number;
+  co2e_kg_per_unit: number;
+  daily_capacity_units: number;
+  market_index: string;
+  effective_quarter: string;
+}
+
+export interface EmissionsFactorRow {
+  transport_mode: string;
+  sub_mode: string;
+  fuel_or_propulsion: string;
+  co2e_g_per_tonne_km: number;
+  co2e_kg_per_unit_1000km: number;
+  source: string;
+  standard: string;
+}
+
+export interface IntelligenceCatalogResponse {
+  generated_at_utc: string;
+  summary: {
+    total_datasets: number;
+    active_datasets: number;
+    unavailable_datasets: number;
+    avg_quality_score: number;
+    total_indexed_records: number;
+    twin_nodes_count: number;
+    twin_lanes_count: number;
+    weather_hazards_count: number;
+  };
+  datasets: DatasetCatalogItem[];
+  weather_hazards: WeatherHazardFeature[];
+  freight_benchmarks: FreightBenchmarkRow[];
+  emissions_factors: EmissionsFactorRow[];
+}
+
 export interface CascadeSimulationRequest {
   disrupted_node_ids: string[];
   disrupted_lane_ids: string[];
@@ -372,6 +467,7 @@ export const api = {
       body: JSON.stringify(payload),
     }),
   edaSummary: (limit = 50) => apiFetch<EdaSummaryResponse>(`/api/eda/summary?limit=${limit}`),
+  intelligenceCatalog: () => apiFetch<IntelligenceCatalogResponse>("/api/intelligence/catalog"),
   networkTwin: () => apiFetch<NetworkTwinResponse>("/api/network/twin"),
   simulateCascade: (payload: CascadeSimulationRequest) =>
     apiFetch<CascadeSimulationResponse>("/api/simulation/cascade", {

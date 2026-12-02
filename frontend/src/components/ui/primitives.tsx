@@ -11,7 +11,7 @@ export function Card({
   return (
     <div
       className={cn(
-        "rounded-[10px] border border-astra-line bg-astra-card shadow-[0_1px_3px_rgba(15,23,42,0.04)] transition-shadow hover:shadow-[0_4px_12px_rgba(15,23,42,0.06)]",
+        "rounded-2xl border border-white/[0.09] bg-[#040812]/85 text-slate-200 shadow-[0_20px_60px_-20px_rgba(0,0,0,0.75)] backdrop-blur-xl",
         className
       )}
     >
@@ -28,7 +28,12 @@ export function CardHeader({
   children: React.ReactNode;
 }) {
   return (
-    <div className={cn("border-b border-slate-100 px-5 py-4", className)}>
+    <div
+      className={cn(
+        "border-b border-white/[0.07] bg-[#070C18]/90 px-5 py-4",
+        className
+      )}
+    >
       {children}
     </div>
   );
@@ -44,7 +49,7 @@ export function CardTitle({
   return (
     <h3
       className={cn(
-        "text-sm font-semibold tracking-tight text-astra-ink",
+        "text-sm font-medium tracking-tight text-white",
         className
       )}
     >
@@ -73,11 +78,11 @@ export function Badge({
   children: React.ReactNode;
 }) {
   const styles: Record<string, string> = {
-    blue: "bg-astra-accentBg text-astra-accent border-blue-200",
-    emerald: "bg-astra-emeraldBg text-astra-emerald border-emerald-200",
-    amber: "bg-astra-amberBg text-astra-amber border-amber-200",
-    red: "bg-astra-redBg text-astra-red border-red-200",
-    slate: "bg-astra-subtle text-slate-600 border-astra-line",
+    blue: "border-sky-400/25 bg-sky-400/10 text-sky-300",
+    emerald: "border-emerald-500/25 bg-emerald-500/10 text-emerald-300",
+    amber: "border-amber-400/25 bg-amber-400/10 text-amber-300",
+    red: "border-rose-500/25 bg-rose-500/10 text-rose-300",
+    slate: "border-white/[0.08] bg-white/[0.04] text-slate-300",
   };
   return (
     <span
@@ -95,7 +100,7 @@ export function Badge({
 export function Skeleton({ className }: { className?: string }) {
   return (
     <div
-      className={cn("animate-pulse rounded-md bg-slate-200/70", className)}
+      className={cn("animate-pulse rounded-md bg-white/[0.07]", className)}
     />
   );
 }
@@ -108,16 +113,16 @@ export function ErrorBanner({
   onRetry?: () => void;
 }) {
   return (
-    <div className="flex items-center justify-between gap-4 rounded-[10px] border border-red-200 bg-astra-redBg px-4 py-3 text-sm text-astra-red">
+    <div className="flex items-center justify-between gap-4 rounded-2xl border border-rose-500/25 bg-rose-950/25 px-4 py-3 text-sm text-rose-200">
       <div>
-        <span className="font-semibold">API Connection Notice: </span>
+        <span className="font-medium text-rose-100">API connection notice: </span>
         <span>{message}</span>
       </div>
       {onRetry && (
         <button
           type="button"
           onClick={onRetry}
-          className="rounded-md border border-red-300 bg-white px-3 py-1 text-xs font-medium text-astra-red hover:bg-red-50"
+          className="rounded-xl border border-rose-400/25 bg-rose-500/10 px-3 py-1 text-xs font-medium text-rose-200 hover:bg-rose-500/20"
         >
           Retry
         </button>

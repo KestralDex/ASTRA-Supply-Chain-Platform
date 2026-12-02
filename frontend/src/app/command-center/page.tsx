@@ -78,7 +78,7 @@ function HeroRiskGauge({
         <path
           d="M 26 108 A 84 84 0 0 1 194 108"
           fill="none"
-          stroke="#E2E8F0"
+          stroke="rgba(255,255,255,0.1)"
           strokeWidth="16"
           strokeLinecap="round"
         />
@@ -96,7 +96,7 @@ function HeroRiskGauge({
           x="110"
           y="92"
           textAnchor="middle"
-          className="fill-astra-ink font-mono text-4xl font-bold"
+          className="fill-white font-mono text-4xl font-bold"
         >
           {pct}%
         </text>
@@ -104,7 +104,7 @@ function HeroRiskGauge({
           x="110"
           y="114"
           textAnchor="middle"
-          className="fill-astra-muted font-sans text-[11px] uppercase tracking-wider"
+          className="fill-slate-400 font-sans text-[11px] uppercase tracking-wider"
         >
           Late-Delivery Probability
         </text>
@@ -161,25 +161,25 @@ export default function CommandCenterPage() {
       subtitle: `Model ${prediction.model_version} · Class ${prediction.predicted_class}`,
       content: (
         <div className="space-y-4">
-          <div className="rounded-xl border border-astra-line bg-astra-subtle p-4 text-xs text-astra-text">
+          <div className="rounded-xl border border-white/[0.08] bg-white/[0.05]/[0.04] p-4 text-xs text-slate-300">
             {prediction.threshold_note}
           </div>
           <div className="space-y-3">
             {prediction.feature_explanations.map((item) => (
               <div
                 key={item.feature}
-                className="rounded-xl border border-astra-line bg-white p-3.5"
+                className="rounded-xl border border-white/[0.08] bg-white/[0.05] p-3.5"
               >
                 <div className="flex items-center justify-between text-xs">
-                  <span className="font-semibold text-astra-ink">{item.feature}</span>
+                  <span className="font-semibold text-white">{item.feature}</span>
                   <span className="font-mono text-astra-accent">
                     {(item.importance * 100).toFixed(1)}% weight
                   </span>
                 </div>
-                <div className="mt-1 font-mono text-xs text-astra-text">
+                <div className="mt-1 font-mono text-xs text-slate-300">
                   Value: {String(item.value)}
                 </div>
-                <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+                <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-white/[0.06]">
                   <div
                     className="h-full rounded-full bg-[#0072B2]"
                     style={{
@@ -187,7 +187,7 @@ export default function CommandCenterPage() {
                     }}
                   />
                 </div>
-                <p className="mt-2 text-xs text-astra-muted">{item.note}</p>
+                <p className="mt-2 text-xs text-slate-400">{item.note}</p>
               </div>
             ))}
           </div>
@@ -203,10 +203,10 @@ export default function CommandCenterPage() {
       {/* Spacious Page Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-3xl font-semibold tracking-tight text-astra-ink">
+          <h1 className="text-3xl font-semibold tracking-tight text-white">
             Delivery Risk Command Center
           </h1>
-          <p className="mt-1.5 text-sm text-astra-muted">
+          <p className="mt-1.5 text-sm text-slate-400">
             Score shipment delay probability before dispatch using verified order-time attributes.
           </p>
         </div>
@@ -223,7 +223,7 @@ export default function CommandCenterPage() {
               setForm(highRisk);
               runPrediction(highRisk);
             }}
-            className="rounded-full border border-astra-line bg-white px-4 py-2 text-xs font-medium text-astra-text hover:bg-astra-subtle"
+            className="rounded-full border border-white/[0.08] bg-white/[0.05] px-4 py-2 text-xs font-medium text-slate-300 hover:bg-white/[0.05]/[0.04]"
           >
             High-Risk Express Preset
           </button>
@@ -241,7 +241,7 @@ export default function CommandCenterPage() {
               setForm(lowRisk);
               runPrediction(lowRisk);
             }}
-            className="rounded-full border border-astra-line bg-white px-4 py-2 text-xs font-medium text-astra-text hover:bg-astra-subtle"
+            className="rounded-full border border-white/[0.08] bg-white/[0.05] px-4 py-2 text-xs font-medium text-slate-300 hover:bg-white/[0.05]/[0.04]"
           >
             Standard Buffer Preset
           </button>
@@ -293,21 +293,21 @@ export default function CommandCenterPage() {
                 />
 
                 <div className="space-y-3">
-                  <div className="text-xs font-semibold uppercase tracking-wider text-astra-muted">
+                  <div className="text-xs font-semibold uppercase tracking-wider text-slate-400">
                     Primary Risk Drivers
                   </div>
                   {prediction.feature_explanations.slice(0, 3).map((item) => (
                     <div
                       key={item.feature}
-                      className="flex items-center justify-between rounded-xl border border-astra-line bg-astra-subtle/60 px-4 py-3 text-xs"
+                      className="flex items-center justify-between rounded-xl border border-white/[0.08] bg-white/[0.05]/[0.04]/60 px-4 py-3 text-xs"
                     >
                       <div>
-                        <span className="font-medium text-astra-ink">{item.feature}</span>
+                        <span className="font-medium text-white">{item.feature}</span>
                         <span className="ml-2 font-mono text-astra-accent">
                           {String(item.value)}
                         </span>
                       </div>
-                      <span className="font-mono text-astra-muted">
+                      <span className="font-mono text-slate-400">
                         {(item.importance * 100).toFixed(1)}%
                       </span>
                     </div>
@@ -317,7 +317,7 @@ export default function CommandCenterPage() {
                 <button
                   type="button"
                   onClick={openExplanationDrawer}
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-astra-line bg-white px-4 py-2.5 text-xs font-semibold text-astra-ink hover:bg-astra-subtle"
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-white/[0.08] bg-white/[0.05] px-4 py-2.5 text-xs font-semibold text-white hover:bg-white/[0.05]/[0.04]"
                 >
                   <PanelRightOpen className="h-4 w-4 text-astra-accent" />
                   Inspect Full Feature Breakdown
@@ -335,13 +335,13 @@ export default function CommandCenterPage() {
           <CardContent>
             <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-5 sm:grid-cols-2">
               <div>
-                <label className="mb-1.5 block text-xs font-medium text-astra-text">
+                <label className="mb-1.5 block text-xs font-medium text-slate-300">
                   Shipping Mode
                 </label>
                 <select
                   value={form["Shipping Mode"]}
                   onChange={(e) => setForm({ ...form, "Shipping Mode": e.target.value })}
-                  className="w-full rounded-xl border border-astra-line bg-white px-3.5 py-2.5 text-sm text-astra-ink focus:border-astra-accent focus:outline-none"
+                  className="w-full rounded-xl border border-white/[0.08] bg-white/[0.05] px-3.5 py-2.5 text-sm text-white focus:border-astra-accent focus:outline-none"
                 >
                   {SHIPPING_MODES.map((m) => (
                     <option key={m} value={m}>
@@ -352,13 +352,13 @@ export default function CommandCenterPage() {
               </div>
 
               <div>
-                <label className="mb-1.5 block text-xs font-medium text-astra-text">
+                <label className="mb-1.5 block text-xs font-medium text-slate-300">
                   Payment Type
                 </label>
                 <select
                   value={form.Type}
                   onChange={(e) => setForm({ ...form, Type: e.target.value })}
-                  className="w-full rounded-xl border border-astra-line bg-white px-3.5 py-2.5 text-sm text-astra-ink focus:border-astra-accent focus:outline-none"
+                  className="w-full rounded-xl border border-white/[0.08] bg-white/[0.05] px-3.5 py-2.5 text-sm text-white focus:border-astra-accent focus:outline-none"
                 >
                   {PAYMENT_TYPES.map((t) => (
                     <option key={t} value={t}>
@@ -369,13 +369,13 @@ export default function CommandCenterPage() {
               </div>
 
               <div>
-                <label className="mb-1.5 block text-xs font-medium text-astra-text">
+                <label className="mb-1.5 block text-xs font-medium text-slate-300">
                   Market
                 </label>
                 <select
                   value={form.Market}
                   onChange={(e) => setForm({ ...form, Market: e.target.value })}
-                  className="w-full rounded-xl border border-astra-line bg-white px-3.5 py-2.5 text-sm text-astra-ink focus:border-astra-accent focus:outline-none"
+                  className="w-full rounded-xl border border-white/[0.08] bg-white/[0.05] px-3.5 py-2.5 text-sm text-white focus:border-astra-accent focus:outline-none"
                 >
                   {MARKETS.map((m) => (
                     <option key={m} value={m}>
@@ -386,7 +386,7 @@ export default function CommandCenterPage() {
               </div>
 
               <div>
-                <label className="mb-1.5 block text-xs font-medium text-astra-text">
+                <label className="mb-1.5 block text-xs font-medium text-slate-300">
                   Customer Segment
                 </label>
                 <select
@@ -394,7 +394,7 @@ export default function CommandCenterPage() {
                   onChange={(e) =>
                     setForm({ ...form, "Customer Segment": e.target.value })
                   }
-                  className="w-full rounded-xl border border-astra-line bg-white px-3.5 py-2.5 text-sm text-astra-ink focus:border-astra-accent focus:outline-none"
+                  className="w-full rounded-xl border border-white/[0.08] bg-white/[0.05] px-3.5 py-2.5 text-sm text-white focus:border-astra-accent focus:outline-none"
                 >
                   {SEGMENTS.map((s) => (
                     <option key={s} value={s}>
@@ -405,7 +405,7 @@ export default function CommandCenterPage() {
               </div>
 
               <div>
-                <label className="mb-1.5 block text-xs font-medium text-astra-text">
+                <label className="mb-1.5 block text-xs font-medium text-slate-300">
                   Product Category
                 </label>
                 <select
@@ -413,7 +413,7 @@ export default function CommandCenterPage() {
                   onChange={(e) =>
                     setForm({ ...form, "Category Name": e.target.value })
                   }
-                  className="w-full rounded-xl border border-astra-line bg-white px-3.5 py-2.5 text-sm text-astra-ink focus:border-astra-accent focus:outline-none"
+                  className="w-full rounded-xl border border-white/[0.08] bg-white/[0.05] px-3.5 py-2.5 text-sm text-white focus:border-astra-accent focus:outline-none"
                 >
                   {CATEGORIES.map((c) => (
                     <option key={c} value={c}>
@@ -424,7 +424,7 @@ export default function CommandCenterPage() {
               </div>
 
               <div>
-                <label className="mb-1.5 block text-xs font-medium text-astra-text">
+                <label className="mb-1.5 block text-xs font-medium text-slate-300">
                   Department
                 </label>
                 <select
@@ -432,7 +432,7 @@ export default function CommandCenterPage() {
                   onChange={(e) =>
                     setForm({ ...form, "Department Name": e.target.value })
                   }
-                  className="w-full rounded-xl border border-astra-line bg-white px-3.5 py-2.5 text-sm text-astra-ink focus:border-astra-accent focus:outline-none"
+                  className="w-full rounded-xl border border-white/[0.08] bg-white/[0.05] px-3.5 py-2.5 text-sm text-white focus:border-astra-accent focus:outline-none"
                 >
                   {DEPARTMENTS.map((d) => (
                     <option key={d} value={d}>
@@ -443,7 +443,7 @@ export default function CommandCenterPage() {
               </div>
 
               <div>
-                <label className="mb-1.5 block text-xs font-medium text-astra-text">
+                <label className="mb-1.5 block text-xs font-medium text-slate-300">
                   Quantity
                 </label>
                 <input
@@ -457,12 +457,12 @@ export default function CommandCenterPage() {
                       "Order Item Quantity": Math.max(1, Number(e.target.value) || 1),
                     })
                   }
-                  className="w-full rounded-xl border border-astra-line bg-white px-3.5 py-2.5 font-mono text-sm text-astra-ink focus:border-astra-accent focus:outline-none"
+                  className="w-full rounded-xl border border-white/[0.08] bg-white/[0.05] px-3.5 py-2.5 font-mono text-sm text-white focus:border-astra-accent focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="mb-1.5 block text-xs font-medium text-astra-text">
+                <label className="mb-1.5 block text-xs font-medium text-slate-300">
                   Unit Price (USD)
                 </label>
                 <input
@@ -479,12 +479,12 @@ export default function CommandCenterPage() {
                       ),
                     })
                   }
-                  className="w-full rounded-xl border border-astra-line bg-white px-3.5 py-2.5 font-mono text-sm text-astra-ink focus:border-astra-accent focus:outline-none"
+                  className="w-full rounded-xl border border-white/[0.08] bg-white/[0.05] px-3.5 py-2.5 font-mono text-sm text-white focus:border-astra-accent focus:outline-none"
                 />
               </div>
 
               <div className="sm:col-span-2">
-                <div className="mb-1.5 flex items-center justify-between text-xs font-medium text-astra-text">
+                <div className="mb-1.5 flex items-center justify-between text-xs font-medium text-slate-300">
                   <span>Discount Rate</span>
                   <span className="font-mono text-astra-accent">
                     {(form["Order Item Discount Rate"] * 100).toFixed(0)}%
@@ -526,11 +526,11 @@ export default function CommandCenterPage() {
         <Card>
           <CardContent className="p-5 flex items-center justify-between">
             <div>
-              <div className="text-xs text-astra-muted">Active Model</div>
+              <div className="text-xs text-slate-400">Active Model</div>
               {healthLoading ? (
                 <Skeleton className="mt-2 h-6 w-28" />
               ) : (
-                <div className="mt-1 font-mono text-base font-semibold text-astra-ink">
+                <div className="mt-1 font-mono text-base font-semibold text-white">
                   {health?.model_metadata?.model_version || "v1.0-milestone3"}
                 </div>
               )}
@@ -542,13 +542,13 @@ export default function CommandCenterPage() {
         <Card>
           <CardContent className="p-5 flex items-center justify-between">
             <div>
-              <div className="text-xs text-astra-muted">Holdout ROC-AUC</div>
+              <div className="text-xs text-slate-400">Holdout ROC-AUC</div>
               {healthLoading ? (
                 <Skeleton className="mt-2 h-6 w-20" />
               ) : (
-                <div className="mt-1 font-mono text-base font-semibold text-astra-ink">
+                <div className="mt-1 font-mono text-base font-semibold text-white">
                   {metrics ? metrics.roc_auc.toFixed(3) : "0.741"} ·{" "}
-                  <span className="text-xs font-normal text-astra-muted">
+                  <span className="text-xs font-normal text-slate-400">
                     {metrics ? formatPercent(metrics.precision) : "83.3%"} prec.
                   </span>
                 </div>
@@ -561,11 +561,11 @@ export default function CommandCenterPage() {
         <Card>
           <CardContent className="p-5 flex items-center justify-between">
             <div>
-              <div className="text-xs text-astra-muted">Reference Dataset</div>
+              <div className="text-xs text-slate-400">Reference Dataset</div>
               {healthLoading ? (
                 <Skeleton className="mt-2 h-6 w-24" />
               ) : (
-                <div className="mt-1 font-mono text-base font-semibold text-astra-ink">
+                <div className="mt-1 font-mono text-base font-semibold text-white">
                   {health?.dataset_rows ?? 0} orders
                 </div>
               )}

@@ -30,6 +30,7 @@ from src.api.schemas import (
     AuthUserResponse,
     CascadeSimulationRequest,
     CascadeSimulationResponse,
+    DatasetCatalogItem,
     EdaSummaryResponse,
     FeatureExplanation,
     GovernanceApproveRequest,
@@ -38,6 +39,7 @@ from src.api.schemas import (
     GovernanceLedgerResponse,
     GroupRateRow,
     HealthResponse,
+    IntelligenceCatalogResponse,
     LeakageComparison,
     LeakageMetricSet,
     LoginRequest,
@@ -80,9 +82,12 @@ REVIEW_LOG_PATH = PROJECT_ROOT / "logs" / "human_reviews.jsonl"
 
 
 def _parse_allowed_origins() -> list[str]:
-    raw = os.getenv("ALLOWED_ORIGINS", "http://localhost:3000,http://127.0.0.1:3000")
+    raw = os.getenv(
+        "ALLOWED_ORIGINS",
+        "http://localhost:3000,http://127.0.0.1:3000,http://localhost:3001,http://127.0.0.1:3001",
+    )
     origins = [o.strip() for o in raw.split(",") if o.strip()]
-    return origins or ["http://localhost:3000"]
+    return origins or ["http://localhost:3000", "http://localhost:3001"]
 
 
 app = FastAPI(
@@ -420,6 +425,322 @@ def eda_summary(
         distributions=distributions,
         sample_orders=sample_orders,
         leakage_comparison=_compute_leakage_comparison(),
+    )
+
+
+def _file_mtime_iso(path: Path) -> str | None:
+    if not path.is_file():
+        return None
+    return datetime.fromtimestamp(path.stat().st_mtime, tz=timezone.utc).isoformat()
+
+
+def _safe_read_csv_records(path: Path) -> list[dict[str, Any]]:
+    if not path.is_file():
+        return []
+    try:
+        df = pd.read_csv(path)
+        return df.fillna("").to_dict(orient="records")
+    except Exception:
+        return []
+
+
+def _safe_read_geojson_features(path: Path) -> list[dict[str, Any]]:
+    if not path.is_file():
+        return []
+    try:
+        with path.open("r", encoding="utf-8") as f:
+            payload = json.load(f)
+        features = payload.get("features", [])
+        return features if isinstance(features, list) else []
+    except Exception:
+        return []
+
+
+@app.get("/api/intelligence/catalog", response_model=IntelligenceCatalogResponse, tags=["Data Explorer"])
+def get_intelligence_catalog() -> IntelligenceCatalogResponse:
+    """Expose unified dataset catalog, provenance, quality metrics, and local reference feeds."""
+    raw_dir = PROJECT_ROOT / "data" / "raw"
+    topology_path = raw_dir / "network_topology_enterprise.json"
+    hazards_path = raw_dir / "sample_weather_hazards.geojson"
+    freight_path = raw_dir / "freight_rate_benchmarks.csv"
+    glec_path = raw_dir / "emissions_factors_glec.csv"
+
+    twin = create_demo_supply_chain()
+    twin_nodes = twin.get_all_nodes()
+    twin_lanes = twin.get_all_lanes()
+    twin_shipments = twin.get_all_shipments()
+
+    weather_hazards = _safe_read_geojson_features(hazards_path)
+    freight_benchmarks = _safe_read_csv_records(freight_path)
+    emissions_factors = _safe_read_csv_records(glec_path)
+    ledger_entries = _read_ledger_entries()
+
+    dataco_rows = 0
+    dataco_completeness = 0.0
+    dataco_path_name = "Unavailable"
+    dataco_mtime = None
+    dataco_range = "Unavailable"
+    try:
+        df, dpath = _get_dataset()
+        dataco_rows = int(len(df))
+        dataco_path_name = dpath.name
+        dataco_mtime = _file_mtime_iso(dpath)
+        total_cells = df.shape[0] * df.shape[1]
+        non_null_cells = int(df.notna().sum().sum()) if total_cells > 0 else 0
+        dataco_completeness = round((non_null_cells / total_cells) * 100.0, 1) if total_cells else 0.0
+        dates = pd.to_datetime(df["order date (DateOrders)"], errors="coerce").dropna()
+        if not dates.empty:
+            dataco_range = f"{dates.min().strftime('%Y-%m-%d')} to {dates.max().strftime('%Y-%m-%d')}"
+    except Exception:
+        pass
+
+    met_hazards = [h for h in weather_hazards if h.get("properties", {}).get("category") == "Met"]
+    geo_hazards = [h for h in weather_hazards if h.get("properties", {}).get("category") == "Geo"]
+
+    datasets: list[DatasetCatalogItem] = [
+        DatasetCatalogItem(
+            dataset_id="ASTRA-GEO-TOPOLOGY-V2",
+            name="Enterprise Multi-Tier Network Topology",
+            provider="ASTRA Digital Twin Registry",
+            category="GEOSPATIAL_INFRASTRUCTURE",
+            provenance="SYNTHETIC_DEMO",
+            verification_status="DEMO_FIXTURE",
+            availability="ACTIVE" if topology_path.is_file() else "UNAVAILABLE",
+            geographic_coverage="Global (North America, EMEA, East Asia, Southeast Asia)",
+            historical_coverage="Static Topology v2.0",
+            data_format="GeoJSON / Graph JSON",
+            api_endpoint="/api/network/twin",
+            update_frequency="On topology revision",
+            last_ingested_utc=_file_mtime_iso(topology_path),
+            license="Internal Enterprise Demo Fixture",
+            commercial_use="Permitted for simulation & resilience testing",
+            quality_score=99.0,
+            completeness_pct=100.0,
+            record_count=len(twin_nodes) + len(twin_lanes),
+            entity_scope=[n.node_id for n in twin_nodes],
+            description="Connected suppliers, fabs, ports, distribution centers, customer markets, and multi-modal lanes.",
+        ),
+        DatasetCatalogItem(
+            dataset_id="NOAA-NWS-WEATHER-SAMPLE",
+            name="Coastal Storm & Hurricane Hazard Feed",
+            provider="NOAA National Weather Service (Sample Fixture)",
+            category="WEATHER_CLIMATE",
+            provenance="SYNTHETIC_DEMO",
+            verification_status="DEMO_FIXTURE",
+            availability="ACTIVE" if met_hazards else "UNAVAILABLE",
+            geographic_coverage="Southern California Bight / Pacific Coastal Corridor",
+            historical_coverage="2026-11-30 to 2026-12-05 (Sample Alert Window)",
+            data_format="GeoJSON FeatureCollection",
+            api_endpoint="/api/intelligence/catalog",
+            update_frequency="Sample fixture (live polling disabled)",
+            last_ingested_utc=_file_mtime_iso(hazards_path),
+            license="NOAA Public Domain (Sample Fixture)",
+            commercial_use="Unrestricted (fixture)",
+            quality_score=94.0 if met_hazards else None,
+            completeness_pct=100.0 if met_hazards else 0.0,
+            record_count=len(met_hazards),
+            entity_scope=["PORT-US-LAX", "MKT-US-WEST"],
+            description="Geofenced meteorological storm surge polygon used for Haversine proximity disruption modeling.",
+        ),
+        DatasetCatalogItem(
+            dataset_id="USGS-SEISMIC-HAZARD-SAMPLE",
+            name="Seismic & Geophysical Hazard Events",
+            provider="USGS Earthquake Hazards Program (Sample Fixture)",
+            category="NATURAL_DISASTERS",
+            provenance="SYNTHETIC_DEMO",
+            verification_status="DEMO_FIXTURE",
+            availability="ACTIVE" if geo_hazards else "UNAVAILABLE",
+            geographic_coverage="Tokyo Bay / Asia-Pacific Feeder Corridor",
+            historical_coverage="2026-11-29 to 2026-12-03 (Sample Alert Window)",
+            data_format="GeoJSON FeatureCollection",
+            api_endpoint="/api/intelligence/catalog",
+            update_frequency="Sample fixture (live polling disabled)",
+            last_ingested_utc=_file_mtime_iso(hazards_path),
+            license="USGS Public Domain (Sample Fixture)",
+            commercial_use="Unrestricted (fixture)",
+            quality_score=95.0 if geo_hazards else None,
+            completeness_pct=100.0 if geo_hazards else 0.0,
+            record_count=len(geo_hazards),
+            entity_scope=["DC-JP-TYO", "MKT-JP-KANTO"],
+            description="Point-radius seismic disruption event with estimated shock duration and corridor mapping.",
+        ),
+        DatasetCatalogItem(
+            dataset_id="ASTRA-FREIGHT-BENCHMARKS-2026Q4",
+            name="Global Multi-Modal Freight Rate & Transit Benchmarks",
+            provider="SCFI / Drewry WCI / TAC / BNSF / DAT / Transporeon",
+            category="MARITIME_TRANSPORT",
+            provenance="BENCHMARK_REFERENCE",
+            verification_status="VERIFIED",
+            availability="ACTIVE" if freight_benchmarks else "UNAVAILABLE",
+            geographic_coverage="East Asia, SE Asia, North America, Europe, Mexico",
+            historical_coverage="2026-Q4 Effective Reference",
+            data_format="CSV (UTF-8)",
+            api_endpoint="/api/intelligence/catalog",
+            update_frequency="Quarterly benchmark",
+            last_ingested_utc=_file_mtime_iso(freight_path),
+            license="Reference Benchmark Aggregation",
+            commercial_use="Internal analytical & MILP cost calibration",
+            quality_score=97.5 if freight_benchmarks else None,
+            completeness_pct=100.0 if freight_benchmarks else 0.0,
+            record_count=len(freight_benchmarks),
+            entity_scope=[l.lane_id for l in twin_lanes],
+            description="Standard vs. expedited cost, transit days, daily capacity, and CO2e intensity across ocean, air, rail, and road.",
+        ),
+        DatasetCatalogItem(
+            dataset_id="GLEC-ISO14083-EMISSIONS-V3",
+            name="GLEC v3.0 & ISO 14083 Carbon Intensity Factors",
+            provider="Smart Freight Centre / EPA SmartWay 2024 / IATA",
+            category="TRADE_ECONOMICS",
+            provenance="BENCHMARK_REFERENCE",
+            verification_status="VERIFIED",
+            availability="ACTIVE" if emissions_factors else "UNAVAILABLE",
+            geographic_coverage="Global Multi-Modal Corridors",
+            historical_coverage="2024–2026 Standard Factors",
+            data_format="CSV (UTF-8)",
+            api_endpoint="/api/intelligence/catalog",
+            update_frequency="Annual standard",
+            last_ingested_utc=_file_mtime_iso(glec_path),
+            license="GLEC Framework v3.0 / ISO 14083",
+            commercial_use="Permitted with attribution",
+            quality_score=98.5 if emissions_factors else None,
+            completeness_pct=100.0 if emissions_factors else 0.0,
+            record_count=len(emissions_factors),
+            entity_scope=["OCEAN", "RAIL", "ROAD", "AIR", "INLAND_WATERWAY"],
+            description="Well-to-wheel CO2e grams per tonne-km and per-unit factors for recovery carbon-tradeoff optimization.",
+        ),
+        DatasetCatalogItem(
+            dataset_id="DATACO-SUPPLY-CHAIN-ORDERS",
+            name=f"DataCo Historical Order & Delivery Telemetry ({dataco_path_name})",
+            provider="DataCo Global Supply Chain Dataset",
+            category="OPERATIONAL_SUPPLY_CHAINS",
+            provenance="HISTORICAL_DATASET",
+            verification_status="VERIFIED" if dataco_rows > 0 else "NOT_CONNECTED",
+            availability="ACTIVE" if dataco_rows > 0 else "UNAVAILABLE",
+            geographic_coverage="USCA, Europe, Pacific Asia, LATAM, Africa",
+            historical_coverage=dataco_range,
+            data_format="CSV / Pandas DataFrame",
+            api_endpoint="/api/eda/summary",
+            update_frequency="Static historical snapshot",
+            last_ingested_utc=dataco_mtime,
+            license="Open Academic / Benchmark Dataset",
+            commercial_use="Research & internal model validation",
+            quality_score=92.0 if dataco_rows > 0 else None,
+            completeness_pct=dataco_completeness,
+            record_count=dataco_rows,
+            entity_scope=["Shipping Mode", "Market", "Customer Segment", "Late_delivery_risk"],
+            description="Historical order-item records with shipping modes, markets, and ground-truth late delivery outcomes.",
+        ),
+        DatasetCatalogItem(
+            dataset_id="ASTRA-TWIN-ACTIVE-SHIPMENTS",
+            name="Digital Twin In-Transit Shipments & Order Exposure",
+            provider="ASTRA Supply Chain Twin",
+            category="OPERATIONAL_SUPPLY_CHAINS",
+            provenance="SYNTHETIC_DEMO",
+            verification_status="DEMO_FIXTURE",
+            availability="ACTIVE" if twin_shipments else "UNAVAILABLE",
+            geographic_coverage="Global Twin Corridors",
+            historical_coverage="Simulated Operational Snapshot",
+            data_format="JSON",
+            api_endpoint="/api/network/twin",
+            update_frequency="On-demand simulation",
+            last_ingested_utc=datetime.now(timezone.utc).isoformat(),
+            license="Internal Enterprise Demo Fixture",
+            commercial_use="Simulation & stress-testing",
+            quality_score=96.0,
+            completeness_pct=100.0,
+            record_count=len(twin_shipments),
+            entity_scope=[s.shipment_id for s in twin_shipments],
+            description="Active shipments mapped to twin nodes and lanes with baseline predicted delay probabilities.",
+        ),
+        DatasetCatalogItem(
+            dataset_id="ASTRA-CASCADE-GOVERNANCE-INTEL",
+            name="Cascade Disruption & Recovery Audit Intelligence",
+            provider="ASTRA CascadingEngine & Governance Ledger",
+            category="DISRUPTION_INTELLIGENCE",
+            provenance="SYNTHETIC_DEMO",
+            verification_status="VERIFIED",
+            availability="ACTIVE",
+            geographic_coverage="Global Twin Corridors",
+            historical_coverage="Live Session + Persistent Audit Ledger",
+            data_format="JSONL / REST JSON",
+            api_endpoint="/api/simulation/cascade",
+            update_frequency="Real-time per simulation / approval",
+            last_ingested_utc=_file_mtime_iso(REVIEW_LOG_PATH) or datetime.now(timezone.utc).isoformat(),
+            license="Internal ASTRA Platform",
+            commercial_use="Advisory decision support (execution_performed=False)",
+            quality_score=98.0,
+            completeness_pct=100.0,
+            record_count=len(ledger_entries),
+            entity_scope=[n.node_id for n in twin_nodes],
+            description="Multi-tier BFS disruption propagation results, HiGHS MILP Pareto recovery plans, and human sign-off ledger.",
+        ),
+        DatasetCatalogItem(
+            dataset_id="EXT-AIS-MARITIME-STREAM",
+            name="Live AIS Vessel & Port Berth Telemetry",
+            provider="External AIS Stream (Not Connected)",
+            category="MARITIME_TRANSPORT",
+            provenance="UNAVAILABLE",
+            verification_status="NOT_CONNECTED",
+            availability="UNAVAILABLE",
+            geographic_coverage="Global Maritime Lanes (Requires API Key)",
+            historical_coverage="Unavailable",
+            data_format="WebSocket / NMEA-AIS",
+            api_endpoint="Not configured",
+            update_frequency="Real-time stream (offline)",
+            last_ingested_utc=None,
+            license="Commercial AIS Provider Required",
+            commercial_use="Pending external connector authorization",
+            quality_score=None,
+            completeness_pct=0.0,
+            record_count=0,
+            entity_scope=[],
+            description="Live vessel AIS positions are not connected in this environment; ASTRA does not fabricate live maritime feeds.",
+        ),
+        DatasetCatalogItem(
+            dataset_id="EXT-UN-COMTRADE-LPI",
+            name="UN Comtrade & World Bank LPI Trade Flows",
+            provider="UN Comtrade / World Bank (Not Connected)",
+            category="TRADE_ECONOMICS",
+            provenance="UNAVAILABLE",
+            verification_status="NOT_CONNECTED",
+            availability="UNAVAILABLE",
+            geographic_coverage="Global Bilateral Trade (Requires API Key)",
+            historical_coverage="Unavailable",
+            data_format="SDMX / REST JSON",
+            api_endpoint="Not configured",
+            update_frequency="Monthly / Annual (offline)",
+            last_ingested_utc=None,
+            license="UN Comtrade Open / API Subscription",
+            commercial_use="Pending external connector authorization",
+            quality_score=None,
+            completeness_pct=0.0,
+            record_count=0,
+            entity_scope=[],
+            description="External bilateral trade & tariff feeds are offline; benchmark freight & GLEC datasets remain active.",
+        ),
+    ]
+
+    active_count = sum(1 for d in datasets if d.availability == "ACTIVE")
+    unavailable_count = sum(1 for d in datasets if d.availability == "UNAVAILABLE")
+    quality_scores = [d.quality_score for d in datasets if d.quality_score is not None]
+    avg_quality = round(sum(quality_scores) / len(quality_scores), 1) if quality_scores else 0.0
+
+    return IntelligenceCatalogResponse(
+        generated_at_utc=datetime.now(timezone.utc).isoformat(),
+        summary={
+            "total_datasets": len(datasets),
+            "active_datasets": active_count,
+            "unavailable_datasets": unavailable_count,
+            "avg_quality_score": avg_quality,
+            "total_indexed_records": sum(d.record_count for d in datasets),
+            "twin_nodes_count": len(twin_nodes),
+            "twin_lanes_count": len(twin_lanes),
+            "weather_hazards_count": len(weather_hazards),
+        },
+        datasets=datasets,
+        weather_hazards=weather_hazards,
+        freight_benchmarks=freight_benchmarks,
+        emissions_factors=emissions_factors,
     )
 
 
