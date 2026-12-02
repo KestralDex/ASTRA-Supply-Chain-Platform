@@ -1,0 +1,5 @@
+{
+  "dependencies": {
+    "@arcgis/core": "^5.2.11"
+  }
+}
