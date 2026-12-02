@@ -406,6 +406,106 @@ export interface AuthUser {
   token?: string | null;
 }
 
+export interface ExplorerColumnInfo {
+  name: string;
+  type: "text" | "number" | "date" | "empty";
+  missing: number;
+}
+
+export interface ExplorerDatasetProfile {
+  id: string;
+  title: string;
+  description: string | null;
+  category: string;
+  origin: "MERCHANT" | "EXTERNAL" | "DEMONSTRATION" | "UNCLASSIFIED";
+  status: string;
+  record_count: number;
+  columns: ExplorerColumnInfo[];
+  hidden_sensitive_columns: string[];
+  dimensions: string[];
+  measures: string[];
+  observation_period: [string, string] | null;
+  quality: {
+    completeness_pct: number | null;
+    duplicate_rows: number | null;
+  };
+  provenance: {
+    source: string | null;
+    file: string;
+    version: string | null;
+    collected_at: string | null;
+    last_updated: string | null;
+    licence: string | null;
+    tenant: string | null;
+    transformations: string[];
+  };
+  scenario_lab_ready: boolean;
+}
+
+export interface ExplorerGeoFeature {
+  dataset: string;
+  line: number;
+  label: string | null;
+  lat: number;
+  lon: number;
+  origin: string;
+  attributes: Record<string, string>;
+  source: string | null;
+  observed: string | null;
+}
+
+export interface ExplorerRelationship {
+  from: string;
+  to: string;
+  relation: string;
+  status: string;
+  evidence: {
+    key: string;
+    matched_rows: number;
+    rows_with_key: number;
+  };
+}
+
+export interface ExplorerSnapshotResponse {
+  generated_at: string;
+  telemetry: {
+    datasets: number;
+    records: number;
+    connected_sources: number;
+    completeness_pct: number | null;
+    last_sync: string | null;
+    records_by_origin: Record<string, number>;
+  };
+  datasets: ExplorerDatasetProfile[];
+  geography: ExplorerGeoFeature[];
+  relationships: ExplorerRelationship[];
+}
+
+export interface ExplorerRecordsResponse {
+  total: number;
+  page: number;
+  size: number;
+  rows: Array<{
+    values: Record<string, string>;
+    provenance: {
+      file: string;
+      line: number;
+      origin: string;
+    };
+  }>;
+}
+
+export interface ExplorerAggregateResponse {
+  dimension: string;
+  measure: string | null;
+  aggregation: "count" | "sum" | "avg" | "min" | "max";
+  status: string;
+  series: Array<{
+    label: string;
+    value: number;
+  }>;
+}
+
 export interface SignupPayload {
   full_name: string;
   email: string;
@@ -468,6 +568,61 @@ export const api = {
     }),
   edaSummary: (limit = 50) => apiFetch<EdaSummaryResponse>(`/api/eda/summary?limit=${limit}`),
   intelligenceCatalog: () => apiFetch<IntelligenceCatalogResponse>("/api/intelligence/catalog"),
+  explorerSnapshot: () => apiFetch<ExplorerSnapshotResponse>("/api/explorer"),
+  explorerRecords: (params: {
+    dataset: string;
+    page?: number;
+    size?: number;
+    sort?: string | null;
+    desc?: boolean;
+    search?: string;
+    start?: string;
+    end?: string;
+    filters?: Record<string, string>;
+  }) => {
+    const qs = new URLSearchParams();
+    qs.set("dataset", params.dataset);
+    if (params.page) qs.set("page", String(params.page));
+    if (params.size) qs.set("size", String(params.size));
+    if (params.sort) qs.set("sort", params.sort);
+    if (params.desc) qs.set("desc", "1");
+    if (params.search) qs.set("search", params.search);
+    if (params.start) qs.set("start", params.start);
+    if (params.end) qs.set("end", params.end);
+    if (params.filters) {
+      for (const [k, v] of Object.entries(params.filters)) {
+        if (v !== "") qs.set(`f.${k}`, v);
+      }
+    }
+    return apiFetch<ExplorerRecordsResponse>(`/api/records?${qs.toString()}`);
+  },
+  explorerAggregate: (params: {
+    dataset: string;
+    dimension: string;
+    measure?: string | null;
+    agg?: "count" | "sum" | "avg" | "min" | "max";
+    limit?: number;
+    search?: string;
+    start?: string;
+    end?: string;
+    filters?: Record<string, string>;
+  }) => {
+    const qs = new URLSearchParams();
+    qs.set("dataset", params.dataset);
+    qs.set("dimension", params.dimension);
+    if (params.measure) qs.set("measure", params.measure);
+    if (params.agg) qs.set("agg", params.agg);
+    if (params.limit) qs.set("limit", String(params.limit));
+    if (params.search) qs.set("search", params.search);
+    if (params.start) qs.set("start", params.start);
+    if (params.end) qs.set("end", params.end);
+    if (params.filters) {
+      for (const [k, v] of Object.entries(params.filters)) {
+        if (v !== "") qs.set(`f.${k}`, v);
+      }
+    }
+    return apiFetch<ExplorerAggregateResponse>(`/api/aggregate?${qs.toString()}`);
+  },
   networkTwin: () => apiFetch<NetworkTwinResponse>("/api/network/twin"),
   simulateCascade: (payload: CascadeSimulationRequest) =>
     apiFetch<CascadeSimulationResponse>("/api/simulation/cascade", {

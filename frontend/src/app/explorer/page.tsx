@@ -1,952 +1,1817 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   Bar,
   BarChart,
   CartesianGrid,
   Cell,
-  Legend,
+  Line,
+  LineChart,
+  Pie,
+  PieChart,
   ResponsiveContainer,
+  Scatter,
+  ScatterChart,
   Tooltip,
   XAxis,
   YAxis,
+  ZAxis,
 } from "recharts";
 import {
-  Activity,
-  ArrowRight,
-  CheckCircle2,
+  ArrowDown,
+  ArrowUp,
+  ChevronLeft,
+  ChevronRight,
+  Columns3,
+  Database,
+  EyeOff,
   Filter,
+  GitBranch,
+  Globe2,
+  Lock,
   RefreshCw,
   Search,
-  Send,
+  SlidersHorizontal,
+  X,
 } from "lucide-react";
 import {
-  DatasetCatalogItem,
-  DatasetCategoryKey,
-  TwinNode,
-  WeatherHazardFeature,
+  api,
+  ExplorerAggregateResponse,
+  ExplorerDatasetProfile,
+  ExplorerGeoFeature,
+  ExplorerRecordsResponse,
+  ExplorerRelationship,
+  ExplorerSnapshotResponse,
 } from "@/lib/api";
-import { useIntelligenceLayer } from "@/lib/intelligence-store";
-import { formatCurrency, formatPercent, cn } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import {
   AerospaceErrorBanner,
-  MetricTile,
-  PanelHeader,
-  ProvenanceBadge,
   StatusBadge,
-  TelemetryPanel,
 } from "@/components/astra/AstraPrimitives";
-import { GeoNetworkMap } from "@/components/astra/GeoNetworkMap";
 import { useDetailDrawer } from "@/components/DrawerContext";
 
-const CATEGORIES: Array<{ key: "ALL" | DatasetCategoryKey; label: string }> = [
-  { key: "ALL", label: "All categories" },
-  { key: "GEOSPATIAL_INFRASTRUCTURE", label: "Geospatial infrastructure" },
-  { key: "WEATHER_CLIMATE", label: "Weather & climate" },
-  { key: "NATURAL_DISASTERS", label: "Natural disasters" },
-  { key: "MARITIME_TRANSPORT", label: "Maritime & transport" },
-  { key: "TRADE_ECONOMICS", label: "Trade & economics" },
-  { key: "OPERATIONAL_SUPPLY_CHAINS", label: "Operational supply chains" },
-  { key: "DISRUPTION_INTELLIGENCE", label: "Disruption intelligence" },
+type AggMode = "count" | "sum" | "avg" | "min" | "max";
+type ChartKind = "Bar" | "Line" | "Pie" | "Scatter";
+
+const ORIGIN_TONE: Record<
+  string,
+  "teal" | "cyan" | "amber" | "slate" | "violet"
+> = {
+  MERCHANT: "teal",
+  EXTERNAL: "cyan",
+  DEMONSTRATION: "amber",
+  UNCLASSIFIED: "slate",
+};
+
+const STATUS_TONE: Record<
+  string,
+  "teal" | "cyan" | "amber" | "crimson" | "slate"
+> = {
+  VERIFIED: "teal",
+  DERIVED: "cyan",
+  ESTIMATED: "amber",
+  SYNTHETIC: "amber",
+  UNAVAILABLE: "slate",
+};
+
+const PIE_COLORS = ["#38bdf8", "#34d399", "#fbbf24", "#a78bfa", "#fb7185", "#22d3ee"];
+
+const GEO_TABS = [
+  "All",
+  "Facilities",
+  "Suppliers",
+  "Warehouses",
+  "Ports",
+  "Airports",
+  "Transport",
+  "Trade",
+  "Disruptions",
 ];
 
-type DistKey = "shipping_mode" | "market" | "payment_type" | "customer_segment";
-type ChartTab = "COHORT" | "FREIGHT" | "EMISSIONS" | "LEAKAGE";
+function projectLonLat(lon: number, lat: number): { x: number; y: number } {
+  const x = ((lon + 180) / 360) * 1000;
+  const y = ((90 - lat) / 180) * 420;
+  return { x, y };
+}
 
 export default function DataExplorerPage() {
   const router = useRouter();
   const { openDrawer } = useDetailDrawer();
-  const {
-    catalog,
-    eda,
-    twin,
-    loading,
-    error,
-    refreshIntelligence,
-    activeDatasetIds,
-    toggleDatasetActive,
-    stageEntityForScenario,
-    latestSimulation,
-  } = useIntelligenceLayer();
+  const analyticsRef = useRef<HTMLDivElement | null>(null);
 
-  const [selectedCategory, setSelectedCategory] = useState<"ALL" | DatasetCategoryKey>("ALL");
-  const [provenanceFilter, setProvenanceFilter] = useState<string>("ALL");
-  const [searchQuery, setSearchQuery] = useState("");
-  const [selectedNode, setSelectedNode] = useState<TwinNode | null>(null);
-  const [selectedHazard, setSelectedHazard] = useState<WeatherHazardFeature | null>(null);
-  const [selectedCohortFilter, setSelectedCohortFilter] = useState<string | null>(null);
+  const [snapshot, setSnapshot] = useState<ExplorerSnapshotResponse | null>(null);
+  const [snapshotLoading, setSnapshotLoading] = useState(true);
+  const [snapshotError, setSnapshotError] = useState<string | null>(null);
 
-  const [chartTab, setChartTab] = useState<ChartTab>("COHORT");
-  const [activeDim, setActiveDim] = useState<DistKey>("shipping_mode");
-  const [showLeaked, setShowLeaked] = useState(false);
+  // Global & sidebar filters
+  const [globalSearch, setGlobalSearch] = useState("");
+  const [sidebarSearch, setSidebarSearch] = useState("");
+  const [sourceFilter, setSourceFilter] = useState("ALL");
+  const [qualityFilter, setQualityFilter] = useState("ALL");
+  const [selectedDatasetId, setSelectedDatasetId] = useState<string | null>(null);
+
+  // Records table state
+  const [recordSearch, setRecordSearch] = useState("");
+  const [showDateInputs, setShowDateInputs] = useState(false);
+  const [showColumnMenu, setShowColumnMenu] = useState(false);
+  const [hiddenCols, setHiddenCols] = useState<Record<string, boolean>>({});
+  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
+  const [columnFilters, setColumnFilters] = useState<Record<string, string>>({});
+  const [page, setPage] = useState(1);
+  const [pageSize] = useState(25);
+  const [sortCol, setSortCol] = useState<string | null>(null);
+  const [sortDesc, setSortDesc] = useState(false);
+  const [recordsData, setRecordsData] = useState<ExplorerRecordsResponse | null>(null);
+  const [recordsLoading, setRecordsLoading] = useState(false);
+  const [recordsError, setRecordsError] = useState<string | null>(null);
+
+  // Visual Analytics state
+  const [aggDimension, setAggDimension] = useState("");
+  const [aggMode, setAggMode] = useState<AggMode>("count");
+  const [aggMeasure, setAggMeasure] = useState("");
+  const [chartKind, setChartKind] = useState<ChartKind>("Bar");
+  const [aggData, setAggData] = useState<ExplorerAggregateResponse | null>(null);
+  const [trendData, setTrendData] = useState<ExplorerAggregateResponse | null>(null);
+  const [aggLoading, setAggLoading] = useState(false);
+
+  // Geo & Relationship selection
+  const [geoTab, setGeoTab] = useState("All");
+  const [selectedGeo, setSelectedGeo] = useState<ExplorerGeoFeature | null>(null);
+  const [selectedRel, setSelectedRel] = useState<ExplorerRelationship | null>(null);
+
+  const loadSnapshot = useCallback(async () => {
+    setSnapshotLoading(true);
+    setSnapshotError(null);
+    try {
+      const data = await api.explorerSnapshot();
+      setSnapshot(data);
+      setSelectedDatasetId((prev) =>
+        prev && data.datasets.some((d) => d.id === prev)
+          ? prev
+          : data.datasets[0]?.id ?? null
+      );
+    } catch (err) {
+      setSnapshotError(
+        err instanceof Error ? err.message : "Failed to load explorer feed."
+      );
+    } finally {
+      setSnapshotLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadSnapshot();
+  }, [loadSnapshot]);
+
+  const sourcesList = useMemo(() => {
+    if (!snapshot) return [];
+    return Array.from(
+      new Set(
+        snapshot.datasets
+          .map((d) => d.provenance.source)
+          .filter((s): s is string => Boolean(s))
+      )
+    ).sort();
+  }, [snapshot]);
 
   const filteredDatasets = useMemo(() => {
-    if (!catalog) return [];
-    const q = searchQuery.trim().toLowerCase();
-    return catalog.datasets.filter((ds) => {
-      if (selectedCategory !== "ALL" && ds.category !== selectedCategory) return false;
-      if (provenanceFilter !== "ALL" && ds.provenance !== provenanceFilter) return false;
+    if (!snapshot) return [];
+    const q = (sidebarSearch || globalSearch).trim().toLowerCase();
+    return snapshot.datasets.filter((ds) => {
+      if (sourceFilter !== "ALL" && ds.provenance.source !== sourceFilter) {
+        return false;
+      }
+      if (qualityFilter === "HIGH" && (ds.quality.completeness_pct ?? 0) < 95) {
+        return false;
+      }
+      if (qualityFilter === "READY" && !ds.scenario_lab_ready) {
+        return false;
+      }
       if (!q) return true;
       return (
-        ds.name.toLowerCase().includes(q) ||
-        ds.provider.toLowerCase().includes(q) ||
-        ds.geographic_coverage.toLowerCase().includes(q) ||
-        ds.description.toLowerCase().includes(q)
+        ds.id.toLowerCase().includes(q) ||
+        ds.title.toLowerCase().includes(q) ||
+        (ds.provenance.source || "").toLowerCase().includes(q) ||
+        ds.columns.some((c) => c.name.toLowerCase().includes(q))
       );
     });
-  }, [catalog, selectedCategory, provenanceFilter, searchQuery]);
+  }, [snapshot, sidebarSearch, globalSearch, sourceFilter, qualityFilter]);
 
-  const cohortChartData = useMemo(() => {
-    if (!eda) return [];
-    return (eda.distributions[activeDim] || []).map((row) => ({
-      name: row.category,
-      lateRatePct: Number((row.positive_rate * 100).toFixed(1)),
-      sampleCount: row.sample_count,
-    }));
-  }, [eda, activeDim]);
+  const groupedDatasets = useMemo(() => {
+    const merchant = filteredDatasets.filter((d) => d.origin === "MERCHANT");
+    const demo = filteredDatasets.filter((d) => d.origin === "DEMONSTRATION");
+    const market = filteredDatasets.filter(
+      (d) => d.origin === "EXTERNAL" || d.origin === "UNCLASSIFIED"
+    );
+    return { merchant, demo, market };
+  }, [filteredDatasets]);
 
-  const freightChartData = useMemo(() => {
-    if (!catalog) return [];
-    return catalog.freight_benchmarks.map((row) => ({
-      corridor: `${row.origin_region.split("_")[0]}→${row.destination_region.split("_")[0]} (${row.transport_mode})`,
-      standardCost: Number(row.standard_cost_per_unit_usd),
-      expeditedCost: Number(row.expedited_cost_per_unit_usd),
-      transitDays: Number(row.standard_transit_days),
-    }));
-  }, [catalog]);
+  const selectedDataset = useMemo(
+    () =>
+      snapshot?.datasets.find((d) => d.id === selectedDatasetId) ??
+      filteredDatasets[0] ??
+      null,
+    [snapshot, selectedDatasetId, filteredDatasets]
+  );
 
-  const emissionsChartData = useMemo(() => {
-    if (!catalog) return [];
-    return catalog.emissions_factors.map((row) => ({
-      mode: row.sub_mode.length > 22 ? `${row.sub_mode.slice(0, 22)}…` : row.sub_mode,
-      co2e: Number(row.co2e_g_per_tonne_km),
-      transportMode: row.transport_mode,
-    }));
-  }, [catalog]);
+  // Reset per-dataset state
+  useEffect(() => {
+    if (!selectedDataset) return;
+    setPage(1);
+    setSortCol(null);
+    setSortDesc(false);
+    setColumnFilters({});
+    setRecordSearch("");
+    setStartDate("");
+    setEndDate("");
+    setHiddenCols({});
+    setShowColumnMenu(false);
+    setAggDimension(
+      selectedDataset.dimensions[0] ?? selectedDataset.columns[0]?.name ?? ""
+    );
+    setAggMode("count");
+    setAggMeasure(selectedDataset.measures[0] ?? "");
+  }, [selectedDataset?.id]);
 
-  const leakageChartData = useMemo(() => {
-    if (!eda) return [];
-    const { clean_split, leaked_split } = eda.leakage_comparison;
-    return [
-      { metric: "Accuracy", clean: clean_split.accuracy * 100, leaked: leaked_split.accuracy * 100 },
-      { metric: "Precision", clean: clean_split.precision * 100, leaked: leaked_split.precision * 100 },
-      { metric: "Recall", clean: clean_split.recall * 100, leaked: leaked_split.recall * 100 },
-      { metric: "F1", clean: clean_split.f1 * 100, leaked: leaked_split.f1 * 100 },
-      { metric: "ROC-AUC", clean: clean_split.roc_auc * 100, leaked: leaked_split.roc_auc * 100 },
-    ];
-  }, [eda]);
+  // Fetch paginated records
+  useEffect(() => {
+    if (!selectedDataset) return;
+    let cancelled = false;
+    setRecordsLoading(true);
+    setRecordsError(null);
 
-  const filteredOrders = useMemo(() => {
-    if (!eda) return [];
-    const q = searchQuery.trim().toLowerCase();
-    return eda.sample_orders
-      .filter((row) => {
-        if (selectedCohortFilter) {
-          const matchesCohort = Object.values(row).some(
-            (v) => String(v).toLowerCase() === selectedCohortFilter.toLowerCase()
-          );
-          if (!matchesCohort) return false;
-        }
-        if (!q) return true;
-        return Object.values(row).some((val) =>
-          String(val).toLowerCase().includes(q)
-        );
+    api
+      .explorerRecords({
+        dataset: selectedDataset.id,
+        page,
+        size: pageSize,
+        sort: sortCol,
+        desc: sortDesc,
+        search: recordSearch.trim() || undefined,
+        start: startDate || undefined,
+        end: endDate || undefined,
+        filters: columnFilters,
       })
-      .slice(0, 20);
-  }, [eda, searchQuery, selectedCohortFilter]);
+      .then((res) => {
+        if (!cancelled) setRecordsData(res);
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setRecordsError(
+            err instanceof Error ? err.message : "Failed to load records."
+          );
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setRecordsLoading(false);
+      });
 
-  const handleStageNode = (node: TwinNode) => {
-    stageEntityForScenario({
-      entityType: "NODE",
-      id: node.node_id,
-      label: node.name,
-      region: node.region,
-      suggestedCategory:
-        node.node_type === "PORT" ? "PORT_CONGESTION" : "LABOR_STRIKE",
-      suggestedDelayHours: 96,
-      suggestedRadiusKm: 60,
-      suggestedSeverity: "HIGH",
-      sourceDatasetId: "ASTRA-GEO-TOPOLOGY-V2",
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    selectedDataset,
+    page,
+    pageSize,
+    sortCol,
+    sortDesc,
+    recordSearch,
+    startDate,
+    endDate,
+    columnFilters,
+  ]);
+
+  // Fetch primary aggregation + date trend (if a date dimension exists)
+  useEffect(() => {
+    if (!selectedDataset || !aggDimension) {
+      setAggData(null);
+      setTrendData(null);
+      return;
+    }
+    if (aggMode !== "count" && !aggMeasure) {
+      setAggData(null);
+      return;
+    }
+    let cancelled = false;
+    setAggLoading(true);
+
+    const dateDim =
+      selectedDataset.columns.find((c) => c.type === "date")?.name ?? null;
+
+    const primaryPromise = api.explorerAggregate({
+      dataset: selectedDataset.id,
+      dimension: aggDimension,
+      measure: aggMode === "count" ? undefined : aggMeasure,
+      agg: aggMode,
+      limit: 12,
+      search: recordSearch.trim() || undefined,
+      start: startDate || undefined,
+      end: endDate || undefined,
+      filters: columnFilters,
     });
-    router.push("/simulator");
-  };
 
-  const handleStageHazard = (hz: WeatherHazardFeature) => {
-    const isGeo = hz.properties.category === "Geo";
-    const targetNodeId = isGeo ? "DC-JP-TYO" : "PORT-US-LAX";
-    stageEntityForScenario({
-      entityType: "HAZARD",
-      id: targetNodeId,
-      label: `${hz.properties.event} (${hz.id})`,
-      suggestedCategory: isGeo ? "GEOPOLITICAL" : "WEATHER",
-      suggestedDelayHours: hz.properties.delay_hours || 72,
-      suggestedRadiusKm: hz.properties.radius_km || 120,
-      suggestedSeverity: "CRITICAL",
-      sourceDatasetId: isGeo
-        ? "USGS-SEISMIC-HAZARD-SAMPLE"
-        : "NOAA-NWS-WEATHER-SAMPLE",
-    });
-    router.push("/simulator");
-  };
+    const trendPromise =
+      dateDim && dateDim !== aggDimension
+        ? api.explorerAggregate({
+            dataset: selectedDataset.id,
+            dimension: dateDim,
+            measure: aggMode === "count" ? undefined : aggMeasure,
+            agg: aggMode,
+            limit: 16,
+            search: recordSearch.trim() || undefined,
+            start: startDate || undefined,
+            end: endDate || undefined,
+            filters: columnFilters,
+          })
+        : Promise.resolve(null);
 
-  const inspectDataset = (ds: DatasetCatalogItem) => {
+    Promise.all([primaryPromise, trendPromise])
+      .then(([primary, trend]) => {
+        if (!cancelled) {
+          setAggData(primary);
+          setTrendData(trend);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setAggData(null);
+          setTrendData(null);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setAggLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    selectedDataset,
+    aggDimension,
+    aggMode,
+    aggMeasure,
+    recordSearch,
+    startDate,
+    endDate,
+    columnFilters,
+  ]);
+
+  const visibleColumns = useMemo(() => {
+    if (!selectedDataset) return [];
+    const cols = selectedDataset.columns.filter((c) => !hiddenCols[c.name]);
+    return cols.length > 0 ? cols : selectedDataset.columns.slice(0, 7);
+  }, [selectedDataset, hiddenCols]);
+
+  const datasetRelationships = useMemo(() => {
+    if (!snapshot || !selectedDataset) return [];
+    return snapshot.relationships.filter(
+      (r) => r.from === selectedDataset.id || r.to === selectedDataset.id
+    );
+  }, [snapshot, selectedDataset]);
+
+  const filteredGeo = useMemo(() => {
+    if (!snapshot) return [];
+    if (geoTab === "All") return snapshot.geography;
+    const needle = geoTab.toLowerCase().slice(0, -1);
+    return snapshot.geography.filter((g) =>
+      g.dataset.toLowerCase().includes(needle)
+    );
+  }, [snapshot, geoTab]);
+
+  const originBreakdown = useMemo(() => {
+    const byOrigin = snapshot?.telemetry.records_by_origin ?? {};
+    const merchant = byOrigin["MERCHANT"] ?? 0;
+    const external = byOrigin["EXTERNAL"] ?? 0;
+    const demo = byOrigin["DEMONSTRATION"] ?? 0;
+    const unclassified = byOrigin["UNCLASSIFIED"] ?? 0;
+    const total = Math.max(1, merchant + external + demo + unclassified);
+    return {
+      merchantPct: Math.round((merchant / total) * 100),
+      externalPct: Math.round((external / total) * 100),
+      demoPct: Math.round((demo / total) * 100),
+      unclassifiedPct: Math.round((unclassified / total) * 100),
+      merchant,
+      external,
+      demo,
+      unclassified,
+    };
+  }, [snapshot]);
+
+  const openConnectDrawer = () => {
     openDrawer({
-      title: ds.name,
-      subtitle: `${ds.dataset_id} · ${ds.provider}`,
+      title: "Connect Data Feed",
+      subtitle: "astra_explorer_data.py · Read-only CSV + .meta.json adapter",
       content: (
-        <div className="space-y-4 text-xs">
-          <div className="flex flex-wrap items-center gap-2">
-            <ProvenanceBadge provenance={ds.provenance} />
-            <StatusBadge tone={ds.availability === "ACTIVE" ? "teal" : "crimson"}>
-              {ds.availability === "ACTIVE" ? "Active" : "Unavailable"}
-            </StatusBadge>
-            <StatusBadge tone="slate">{ds.verification_status}</StatusBadge>
-          </div>
-          <p className="leading-relaxed text-slate-300">{ds.description}</p>
-          <div className="grid grid-cols-2 gap-3 rounded-lg border border-white/[0.08] bg-astra-space p-3">
-            <div>
-              <div className="text-[11px] text-slate-400">Geographic coverage</div>
-              <div className="mt-0.5 text-slate-200">{ds.geographic_coverage}</div>
-            </div>
-            <div>
-              <div className="text-[11px] text-slate-400">Historical coverage</div>
-              <div className="mt-0.5 text-slate-200">{ds.historical_coverage}</div>
-            </div>
-            <div>
-              <div className="text-[11px] text-slate-400">Format &amp; endpoint</div>
-              <div className="mt-0.5 font-mono text-[11px] text-slate-200">
-                {ds.data_format} · {ds.api_endpoint}
-              </div>
-            </div>
-            <div>
-              <div className="text-[11px] text-slate-400">Update frequency</div>
-              <div className="mt-0.5 text-slate-200">{ds.update_frequency}</div>
-            </div>
-            <div>
-              <div className="text-[11px] text-slate-400">Last ingested</div>
-              <div className="mt-0.5 font-mono text-[11px] text-slate-200">
-                {ds.last_ingested_utc
-                  ? new Date(ds.last_ingested_utc).toLocaleString()
-                  : "Offline"}
-              </div>
-            </div>
-            <div>
-              <div className="text-[11px] text-slate-400">Quality &amp; completeness</div>
-              <div className="mt-0.5 font-mono text-slate-200">
-                {ds.quality_score != null ? `${ds.quality_score}%` : "N/A"} ·{" "}
-                {ds.completeness_pct != null ? `${ds.completeness_pct}%` : "0%"}
-              </div>
-            </div>
-            <div className="col-span-2">
-              <div className="text-[11px] text-slate-400">
-                Licence &amp; commercial use
-              </div>
-              <div className="mt-0.5 text-slate-200">
-                {ds.license} — {ds.commercial_use}
-              </div>
+        <div className="space-y-4 text-xs text-slate-300">
+          <p className="leading-relaxed">
+            The Data Explorer automatically indexes every{" "}
+            <span className="font-mono text-sky-300">*.csv</span> and optional{" "}
+            <span className="font-mono text-sky-300">*.meta.json</span> sidecar
+            in <span className="font-mono text-slate-200">data/raw/</span> (or{" "}
+            <span className="font-mono text-slate-200">ASTRA_EXPLORER_DIR</span>
+            ).
+          </p>
+          <div className="rounded-lg border border-white/[0.08] bg-[#070C18] p-3 font-mono text-[11px] text-slate-300">
+            <div># Generate synthetic demo CSVs + metadata:</div>
+            <div className="mt-1 text-sky-300">
+              python src/data/astra_explorer_data.py demo ./data/raw
             </div>
           </div>
-          {ds.entity_scope.length > 0 && (
-            <div>
-              <div className="mb-2 text-[11px] text-slate-400">
-                Linked entity scope ({ds.entity_scope.length})
-              </div>
-              <div className="flex flex-wrap gap-1.5">
-                {ds.entity_scope.slice(0, 12).map((e) => (
-                  <span
-                    key={e}
-                    className="rounded-md border border-white/[0.08] bg-astra-space px-2 py-0.5 font-mono text-[11px] text-slate-300"
-                  >
-                    {e}
-                  </span>
-                ))}
-              </div>
-            </div>
-          )}
+          <button
+            type="button"
+            onClick={() => void loadSnapshot()}
+            className="inline-flex items-center gap-2 rounded-lg bg-sky-500 px-3 py-2 text-xs font-medium text-slate-950 hover:bg-sky-400"
+          >
+            <RefreshCw className="h-3.5 w-3.5" />
+            Refresh Explorer Feed
+          </button>
         </div>
       ),
     });
   };
 
+  const openCompareDrawer = () => {
+    if (!snapshot) return;
+    openDrawer({
+      title: "Compare Datasets",
+      subtitle: `${snapshot.datasets.length} datasets profiled`,
+      content: (
+        <div className="space-y-2 text-xs">
+          {snapshot.datasets.map((ds) => (
+            <div
+              key={ds.id}
+              className="rounded-lg border border-white/[0.08] bg-[#070C18] p-3"
+            >
+              <div className="flex items-center justify-between">
+                <span className="font-medium text-white">{ds.title}</span>
+                <StatusBadge tone={ORIGIN_TONE[ds.origin] ?? "slate"}>
+                  {ds.origin}
+                </StatusBadge>
+              </div>
+              <div className="mt-1.5 grid grid-cols-3 gap-2 font-mono text-[11px] text-slate-400">
+                <span>{ds.record_count.toLocaleString()} rows</span>
+                <span>{ds.columns.length} cols</span>
+                <span className="text-emerald-300">
+                  {ds.quality.completeness_pct != null
+                    ? `${ds.quality.completeness_pct}%`
+                    : "N/A"}
+                </span>
+              </div>
+            </div>
+          ))}
+        </div>
+      ),
+    });
+  };
+
+  const openSchemaDrawer = (ds: ExplorerDatasetProfile) => {
+    openDrawer({
+      title: ds.title,
+      subtitle: `${ds.provenance.file} · ${ds.columns.length} visible columns`,
+      content: (
+        <div className="space-y-4 text-xs">
+          {ds.hidden_sensitive_columns.length > 0 && (
+            <div className="rounded-lg border border-amber-400/25 bg-amber-400/10 p-3 text-amber-200">
+              <div className="flex items-center gap-1.5 font-medium">
+                <EyeOff className="h-3.5 w-3.5" />
+                Redacted PII columns ({ds.hidden_sensitive_columns.length})
+              </div>
+              <div className="mt-1.5 font-mono text-[11px]">
+                {ds.hidden_sensitive_columns.join(", ")}
+              </div>
+            </div>
+          )}
+          <div className="space-y-1.5">
+            {ds.columns.map((c) => (
+              <div
+                key={c.name}
+                className="flex items-center justify-between rounded border border-white/[0.06] bg-white/[0.02] px-2.5 py-1.5"
+              >
+                <span className="font-mono text-slate-200">{c.name}</span>
+                <span className="font-mono text-[11px] text-slate-400">
+                  {c.type} · {c.missing} missing
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      ),
+    });
+  };
+
+  const toggleSort = (col: string) => {
+    setPage(1);
+    if (sortCol === col) {
+      setSortDesc((prev) => !prev);
+    } else {
+      setSortCol(col);
+      setSortDesc(false);
+    }
+  };
+
+  const totalPages = recordsData
+    ? Math.max(1, Math.ceil(recordsData.total / recordsData.size))
+    : 1;
+
+  const activeFilterEntries = Object.entries(columnFilters).filter(
+    ([, v]) => v !== ""
+  );
+
+  const toggleCrossFilter = (label?: string) => {
+    if (!label || label === "(missing)" || !aggDimension) return;
+    setPage(1);
+    setColumnFilters((prev) => {
+      if (prev[aggDimension] === label) {
+        const next = { ...prev };
+        delete next[aggDimension];
+        return next;
+      }
+      return { ...prev, [aggDimension]: label };
+    });
+  };
+
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col gap-5 pt-2 lg:flex-row lg:items-end lg:justify-between">
-        <div>
-          <h1 className="text-3xl font-medium leading-[1.08] tracking-[-0.03em] text-white sm:text-4xl">
-            Data Explorer
+    <div className="space-y-5 pb-10">
+      {/* 1. Hero Header */}
+      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-white/[0.07] pb-5">
+        <div className="max-w-2xl">
+          <div className="font-mono text-[10px] tracking-[0.18em] text-slate-400 uppercase">
+            MY DATA / DATA EXPLORER
+          </div>
+          <h1 className="mt-1.5 text-2xl font-semibold tracking-tight text-white">
+            Explore the data behind every supply-chain decision.
           </h1>
-          <p className="mt-2 max-w-2xl text-sm font-normal leading-relaxed text-slate-300/90">
-            Inspect supply-chain telemetry, verify source quality, and stage entities into Scenario Lab.
+          <p className="mt-1 text-xs leading-relaxed text-slate-400">
+            Unify your merchant operations and global market intelligence.
+            Discover relationships, investigate patterns and understand the data
+            driving ASTRA&apos;s predictions.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
-          <button
-            type="button"
-            onClick={refreshIntelligence}
-            className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/[0.06] px-4 py-2.5 text-xs font-medium text-white backdrop-blur-md transition-all duration-200 hover:border-white/30 hover:bg-white/[0.1] active:scale-[0.98]"
-          >
-            <RefreshCw
-              className={cn("h-4 w-4 text-slate-300", loading && "animate-spin")}
-              strokeWidth={1.5}
-            />
-            <span>Sync feeds</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => router.push("/simulator")}
-            className="group inline-flex items-center gap-2 rounded-xl bg-white px-5 py-2.5 text-xs font-semibold text-slate-950 shadow-[0_0_30px_-10px_rgba(255,255,255,0.3)] transition-all duration-200 hover:bg-sky-50 active:scale-[0.98]"
-          >
-            <span>Open Scenario Lab</span>
-            <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" strokeWidth={1.5} />
-          </button>
-        </div>
-      </div>
-
-      {error && <AerospaceErrorBanner message={error} onRetry={refreshIntelligence} />}
-
-      {/* Summary Telemetry Strip — 4 balanced metrics */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <MetricTile
-          label="Active feeds"
-          value={
-            catalog
-              ? `${activeDatasetIds.length} / ${catalog.summary.total_datasets}`
-              : "—"
-          }
-          sublabel={
-            catalog
-              ? `${catalog.summary.unavailable_datasets} external connectors offline`
-              : "Loading catalog"
-          }
-          tone="cyan"
-          loading={loading}
-        />
-        <MetricTile
-          label="Average data quality"
-          value={catalog ? `${catalog.summary.avg_quality_score}%` : "—"}
-          sublabel={
-            twin
-              ? `${twin.metrics.total_nodes} nodes · ${twin.metrics.total_lanes} lanes`
-              : "Schema verified"
-          }
-          tone="slate"
-          loading={loading}
-        />
-        <MetricTile
-          label="Indexed records"
-          value={
-            catalog ? catalog.summary.total_indexed_records.toLocaleString() : "—"
-          }
-          sublabel={eda ? eda.dataset_name : "Multi-source"}
-          tone="slate"
-          loading={loading}
-        />
-        <MetricTile
-          label="Observed late rate"
-          value={eda ? formatPercent(eda.late_delivery_rate) : "—"}
-          sublabel={eda ? `${eda.late_delivery_count} late order items` : "Historical"}
-          tone="amber"
-          loading={loading}
-        />
-      </div>
-
-      {/* Connected Scenario Feedback */}
-      {latestSimulation && (
-        <TelemetryPanel className="border-white/[0.12]">
-          <div className="flex flex-wrap items-center justify-between gap-4 px-5 py-3.5">
-            <div className="flex items-center gap-3">
-              <Activity className="h-4 w-4 text-astra-cyan" strokeWidth={1.5} />
-              <div className="text-xs">
-                <div className="font-mono text-[11px] text-slate-400">
-                  Latest simulation · {latestSimulation.label}
-                </div>
-                <div className="mt-0.5 text-slate-200">
-                  Exposure{" "}
-                  <span className="font-mono text-rose-300 tabular-nums">
-                    {formatCurrency(
-                      latestSimulation.result.cascade_result.financial_exposure
-                        .deterministic_scenario_exposure_usd
-                    )}
-                  </span>{" "}
-                  · Affected orders{" "}
-                  <span className="font-mono text-slate-100 tabular-nums">
-                    {latestSimulation.result.cascade_result.total_impacted_orders}
-                  </span>{" "}
-                  · Plan{" "}
-                  <span className="font-mono text-astra-cyan">
-                    {latestSimulation.result.optimization_result.recommended_plan.profile.label}
-                  </span>
-                </div>
-              </div>
+        <div className="flex flex-col items-end gap-2">
+          <div className="flex items-center gap-2">
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-3 top-2.5 h-3.5 w-3.5 text-slate-500" />
+              <input
+                type="text"
+                value={globalSearch}
+                onChange={(e) => setGlobalSearch(e.target.value)}
+                placeholder="Search datasets, columns, sources"
+                className="w-64 rounded-lg border border-white/[0.1] bg-[#070C18] py-2 pl-8 pr-3 text-xs text-slate-200 placeholder:text-slate-500 focus:border-sky-400/50 focus:outline-none"
+              />
             </div>
             <button
               type="button"
-              onClick={() => router.push("/simulator")}
-              className="rounded-lg border border-white/[0.08] bg-astra-surface px-3 py-1.5 text-xs font-medium text-slate-200 transition-colors hover:bg-slate-800"
+              onClick={openConnectDrawer}
+              className="rounded-lg bg-white px-3.5 py-2 text-xs font-semibold text-slate-950 transition hover:bg-slate-200"
             >
-              Inspect in Scenario Lab
+              Connect data
             </button>
           </div>
-        </TelemetryPanel>
+          <div className="text-[11px] text-slate-400">
+            Active source:{" "}
+            <span className="font-mono text-slate-200">
+              {selectedDataset?.provenance.source ||
+                selectedDataset?.id ||
+                "Local feed"}
+            </span>{" "}
+            · Last sync:{" "}
+            <span className="font-mono text-slate-300">
+              {snapshot?.telemetry.last_sync || "Awaiting sync"}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      {snapshotError && (
+        <AerospaceErrorBanner
+          message={snapshotError}
+          onRetry={() => void loadSnapshot()}
+        />
       )}
 
-      {/* Main Visuals: Geospatial Map (7 cols) + Analytical Chart (5 cols) */}
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-        <TelemetryPanel className="lg:col-span-7">
-          <PanelHeader
-            title="Geospatial infrastructure & hazard coverage"
-            subtitle="Click a node or hazard zone to filter intelligence and stage into Scenario Lab"
-            badge={
-              selectedNode ? (
-                <StatusBadge tone="cyan">{selectedNode.node_id}</StatusBadge>
-              ) : selectedHazard ? (
-                <StatusBadge tone="amber">{selectedHazard.id}</StatusBadge>
-              ) : null
-            }
-            actions={
-              selectedNode ? (
-                <button
-                  type="button"
-                  onClick={() => handleStageNode(selectedNode)}
-                  className="inline-flex items-center gap-1.5 rounded-md bg-astra-cyan px-3 py-1.5 text-xs font-medium text-slate-950 transition-colors hover:bg-sky-300"
-                >
-                  <Send className="h-3.5 w-3.5" strokeWidth={1.5} />
-                  Simulate node
-                </button>
-              ) : selectedHazard ? (
-                <button
-                  type="button"
-                  onClick={() => handleStageHazard(selectedHazard)}
-                  className="inline-flex items-center gap-1.5 rounded-md bg-amber-400 px-3 py-1.5 text-xs font-medium text-slate-950 transition-colors hover:bg-amber-300"
-                >
-                  <Send className="h-3.5 w-3.5" strokeWidth={1.5} />
-                  Simulate hazard
-                </button>
-              ) : null
-            }
-          />
-          <div className="p-5">
-            <GeoNetworkMap
-              nodes={twin?.nodes || []}
-              lanes={twin?.lanes || []}
-              hazards={catalog?.weather_hazards || []}
-              selectedNodeId={selectedNode?.node_id}
-              onSelectNode={(n) => {
-                setSelectedHazard(null);
-                setSelectedNode((prev) => (prev?.node_id === n.node_id ? null : n));
-              }}
-              onSelectHazard={(hz) => {
-                setSelectedNode(null);
-                setSelectedHazard((prev) => (prev?.id === hz.id ? null : hz));
-              }}
+      {/* 2. 6-Column Telemetry Strip */}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+        <div className="rounded-xl border border-white/[0.08] bg-[#040812]/80 p-3.5">
+          <div className="text-[11px] text-slate-400">Available datasets</div>
+          <div className="mt-1 font-mono text-xl font-semibold text-white">
+            {snapshotLoading ? "—" : snapshot?.telemetry.datasets ?? 0}
+          </div>
+          <div className="mt-0.5 text-[10px] text-slate-500">
+            Indexed from local feed
+          </div>
+        </div>
+
+        <div className="rounded-xl border border-white/[0.08] bg-[#040812]/80 p-3.5">
+          <div className="text-[11px] text-slate-400">Total records</div>
+          <div className="mt-1 font-mono text-xl font-semibold text-white">
+            {snapshotLoading
+              ? "—"
+              : (snapshot?.telemetry.records ?? 0).toLocaleString()}
+          </div>
+          <div className="mt-0.5 text-[10px] text-slate-500">
+            Across all loaded CSVs
+          </div>
+        </div>
+
+        <div className="rounded-xl border border-white/[0.08] bg-[#040812]/80 p-3.5">
+          <div className="text-[11px] text-slate-400">Connected sources</div>
+          <div className="mt-1 font-mono text-xl font-semibold text-white">
+            {snapshotLoading ? "—" : snapshot?.telemetry.connected_sources ?? 0}
+          </div>
+          <div className="mt-0.5 text-[10px] text-slate-500">
+            {snapshot?.telemetry.connected_sources
+              ? "Declared in metadata"
+              : "Not declared"}
+          </div>
+        </div>
+
+        <div className="rounded-xl border border-white/[0.08] bg-[#040812]/80 p-3.5">
+          <div className="text-[11px] text-slate-400">Data quality</div>
+          <div className="mt-1 font-mono text-xl font-semibold text-emerald-300">
+            {snapshot?.telemetry.completeness_pct != null
+              ? `${snapshot.telemetry.completeness_pct}%`
+              : "—"}
+          </div>
+          <div className="mt-0.5 text-[10px] text-slate-500">
+            Weighted completeness
+          </div>
+        </div>
+
+        <div className="rounded-xl border border-white/[0.08] bg-[#040812]/80 p-3.5">
+          <div className="text-[11px] text-slate-400">Last successful sync</div>
+          <div className="mt-1 truncate font-mono text-sm font-semibold text-slate-200">
+            {snapshot?.telemetry.last_sync
+              ? snapshot.telemetry.last_sync
+              : "Awaiting data"}
+          </div>
+          <div className="mt-1.5 text-[10px] text-slate-500">
+            {snapshot?.generated_at
+              ? `Snapshot ${new Date(snapshot.generated_at).toLocaleTimeString()}`
+              : "—"}
+          </div>
+        </div>
+
+        <div className="rounded-xl border border-white/[0.08] bg-[#040812]/80 p-3.5">
+          <div className="text-[11px] text-slate-400">Merchant vs external</div>
+          <div className="mt-2.5 flex h-2 w-full overflow-hidden rounded-full bg-white/[0.06]">
+            {originBreakdown.merchantPct > 0 && (
+              <div
+                style={{ width: `${originBreakdown.merchantPct}%` }}
+                className="bg-emerald-400"
+              />
+            )}
+            {originBreakdown.externalPct > 0 && (
+              <div
+                style={{ width: `${originBreakdown.externalPct}%` }}
+                className="bg-sky-400"
+              />
+            )}
+            {originBreakdown.demoPct > 0 && (
+              <div
+                style={{ width: `${originBreakdown.demoPct}%` }}
+                className="bg-amber-400"
+              />
+            )}
+            {originBreakdown.unclassifiedPct > 0 && (
+              <div
+                style={{ width: `${originBreakdown.unclassifiedPct}%` }}
+                className="bg-slate-500"
+              />
+            )}
+          </div>
+          <div className="mt-1.5 truncate text-[10px] text-slate-500">
+            M:{originBreakdown.merchant} · E:{originBreakdown.external} · D:
+            {originBreakdown.demo}
+          </div>
+        </div>
+      </div>
+
+      {/* 3. 3-Column Origin Summary Strip */}
+      <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
+        <div className="rounded-xl border border-white/[0.08] bg-[#040812]/80 px-4 py-3">
+          <div className="flex items-center justify-between">
+            <span className="font-mono text-[10px] tracking-wider text-slate-300 uppercase">
+              MERCHANT DATA
+            </span>
+            <span className="rounded border border-white/[0.08] bg-white/[0.04] px-1.5 py-0.5 font-mono text-[10px] text-slate-400">
+              {groupedDatasets.merchant.length > 0
+                ? `${groupedDatasets.merchant.length} CONNECTED`
+                : "NOT CONNECTED"}
+            </span>
+          </div>
+          <p className="mt-1.5 truncate text-[11px] text-slate-500">
+            Orders · Products · Suppliers · Inventory · Purchase orders ·
+            Shipments · Facilities
+          </p>
+        </div>
+
+        <div className="rounded-xl border border-white/[0.08] bg-[#040812]/80 px-4 py-3">
+          <div className="flex items-center justify-between">
+            <span className="font-mono text-[10px] tracking-wider text-slate-300 uppercase">
+              EXTERNAL MARKET DATA
+            </span>
+            <span className="rounded border border-white/[0.08] bg-white/[0.04] px-1.5 py-0.5 font-mono text-[10px] text-slate-400">
+              {groupedDatasets.market.length > 0
+                ? `${groupedDatasets.market.length} DATASETS`
+                : "LICENCE CHECK PENDING"}
+            </span>
+          </div>
+          <p className="mt-1.5 truncate text-[11px] text-slate-500">
+            UN Comtrade · World Bank · GLEIF · OpenStreetMap · USGS · NASA FIRMS
+            · Weather · Commodities
+          </p>
+        </div>
+
+        <div className="rounded-xl border border-white/[0.08] bg-[#040812]/80 px-4 py-3">
+          <div className="flex items-center justify-between">
+            <span className="font-mono text-[10px] tracking-wider text-slate-300 uppercase">
+              DEMONSTRATION DATA
+            </span>
+            <span className="rounded border border-amber-400/25 bg-amber-400/10 px-1.5 py-0.5 font-mono text-[10px] text-amber-300">
+              NOT MERCHANT DATA
+            </span>
+          </div>
+          <p className="mt-1.5 truncate text-[11px] text-slate-500">
+            DataCo history · Synthetic inventory · Synthetic purchase orders ·
+            Simulation fixtures
+          </p>
+        </div>
+      </div>
+
+      {/* 4. Main 3-Column Workspace */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        {/* Left Sidebar: Grouped Datasets + Filters */}
+        <div className="rounded-2xl border border-white/[0.08] bg-[#040812]/85 p-3.5 lg:col-span-3">
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-500" />
+            <input
+              type="text"
+              value={sidebarSearch}
+              onChange={(e) => setSidebarSearch(e.target.value)}
+              placeholder="Find a dataset"
+              className="w-full rounded-lg border border-white/[0.08] bg-[#070C18] py-1.5 pl-8 pr-2.5 text-xs text-slate-200 placeholder:text-slate-500 focus:border-sky-400/50 focus:outline-none"
             />
           </div>
-        </TelemetryPanel>
 
-        <TelemetryPanel className="lg:col-span-5">
-          <PanelHeader
-            title="Multi-modal & cohort analytics"
-            subtitle="Click bars to cross-filter operational records"
-            actions={
-              <div className="flex flex-wrap gap-1 rounded-xl border border-white/[0.08] bg-black/40 p-1">
-                {(
-                  [
-                    { k: "COHORT", l: "Orders" },
-                    { k: "FREIGHT", l: "Freight" },
-                    { k: "EMISSIONS", l: "CO2" },
-                    { k: "LEAKAGE", l: "Leakage" },
-                  ] as const
-                ).map((t) => (
+          <div className="mt-4 space-y-4">
+            {/* MERCHANT */}
+            <div>
+              <div className="mb-1.5 font-mono text-[10px] tracking-wider text-slate-500 uppercase">
+                MERCHANT
+              </div>
+              {groupedDatasets.merchant.length > 0 ? (
+                <div className="space-y-1">
+                  {groupedDatasets.merchant.map((ds) => (
+                    <button
+                      key={ds.id}
+                      type="button"
+                      onClick={() => setSelectedDatasetId(ds.id)}
+                      className={cn(
+                        "flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs transition",
+                        selectedDataset?.id === ds.id
+                          ? "bg-sky-400/15 text-sky-200 ring-1 ring-sky-400/40"
+                          : "text-slate-300 hover:bg-white/[0.04]"
+                      )}
+                    >
+                      <span className="truncate">{ds.title}</span>
+                      <span className="font-mono text-[10px] text-slate-400">
+                        {ds.record_count}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <div className="space-y-1 px-2 text-xs text-slate-500">
+                  {["Orders", "Products", "Suppliers", "Inventory"].map((n) => (
+                    <div key={n} className="flex justify-between py-0.5">
+                      <span>{n}</span>
+                      <span>—</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* DEMONSTRATION */}
+            <div>
+              <div className="mb-1.5 font-mono text-[10px] tracking-wider text-slate-500 uppercase">
+                DEMONSTRATION
+              </div>
+              {groupedDatasets.demo.length > 0 ? (
+                <div className="space-y-1">
+                  {groupedDatasets.demo.map((ds) => (
+                    <button
+                      key={ds.id}
+                      type="button"
+                      onClick={() => setSelectedDatasetId(ds.id)}
+                      className={cn(
+                        "flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs transition",
+                        selectedDataset?.id === ds.id
+                          ? "bg-sky-400/15 text-sky-200 ring-1 ring-sky-400/40"
+                          : "text-slate-300 hover:bg-white/[0.04]"
+                      )}
+                    >
+                      <span className="truncate">{ds.title}</span>
+                      <span className="rounded bg-amber-400/15 px-1.5 py-0.5 font-mono text-[9px] text-amber-300">
+                        DEMO
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <div className="px-2 text-[11px] text-slate-500">
+                  No demonstration datasets loaded
+                </div>
+              )}
+            </div>
+
+            {/* MARKET & WORLD */}
+            <div>
+              <div className="mb-1.5 font-mono text-[10px] tracking-wider text-slate-500 uppercase">
+                MARKET &amp; WORLD
+              </div>
+              <div className="space-y-1">
+                {groupedDatasets.market.map((ds) => (
                   <button
-                    key={t.k}
+                    key={ds.id}
                     type="button"
-                    onClick={() => setChartTab(t.k)}
+                    onClick={() => setSelectedDatasetId(ds.id)}
                     className={cn(
-                      "rounded-lg px-3 py-1 text-xs font-medium transition-all duration-200",
-                      chartTab === t.k
-                        ? "bg-sky-400 font-semibold text-slate-950 shadow-sm"
-                        : "text-slate-400 hover:bg-white/[0.06] hover:text-white"
+                      "flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs transition",
+                      selectedDataset?.id === ds.id
+                        ? "bg-sky-400/15 text-sky-200 ring-1 ring-sky-400/40"
+                        : "text-slate-300 hover:bg-white/[0.04]"
                     )}
                   >
-                    {t.l}
+                    <span className="truncate">{ds.title}</span>
+                    <span className="font-mono text-[10px] text-slate-400">
+                      {ds.record_count}
+                    </span>
                   </button>
                 ))}
               </div>
-            }
-          />
-          <div className="p-5">
-            {chartTab === "COHORT" && (
-              <>
-                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex flex-wrap gap-1">
-                    {(
-                      [
-                        { k: "shipping_mode", l: "Mode" },
-                        { k: "market", l: "Market" },
-                        { k: "payment_type", l: "Payment" },
-                        { k: "customer_segment", l: "Segment" },
-                      ] as const
-                    ).map((d) => (
-                      <button
-                        key={d.k}
-                        type="button"
-                        onClick={() => {
-                          setActiveDim(d.k);
-                          setSelectedCohortFilter(null);
-                        }}
-                        className={cn(
-                          "rounded-md border px-2.5 py-1 text-[11px] transition-colors",
-                          activeDim === d.k
-                            ? "border-sky-400/35 bg-astra-surface text-slate-100"
-                            : "border-white/[0.06] bg-astra-space text-slate-400 hover:text-slate-200"
-                        )}
+            </div>
+
+            {/* FILTERS */}
+            <div className="border-t border-white/[0.07] pt-3">
+              <div className="mb-2 font-mono text-[10px] tracking-wider text-slate-500 uppercase">
+                FILTERS
+              </div>
+              <div className="space-y-2">
+                <select
+                  value={sourceFilter}
+                  onChange={(e) => setSourceFilter(e.target.value)}
+                  className="w-full rounded-lg border border-white/[0.08] bg-[#070C18] px-2.5 py-1.5 text-xs text-slate-300 focus:outline-none"
+                >
+                  <option value="ALL">Source: all</option>
+                  {sourcesList.map((s) => (
+                    <option key={s} value={s}>
+                      Source: {s}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  value={qualityFilter}
+                  onChange={(e) => setQualityFilter(e.target.value)}
+                  className="w-full rounded-lg border border-white/[0.08] bg-[#070C18] px-2.5 py-1.5 text-xs text-slate-300 focus:outline-none"
+                >
+                  <option value="ALL">Quality: all</option>
+                  <option value="HIGH">Completeness ≥ 95%</option>
+                  <option value="READY">Scenario Lab ready</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Center Panel: Dataset Metadata + Records Table */}
+        <div className="flex flex-col rounded-2xl border border-white/[0.08] bg-[#040812]/85 lg:col-span-6">
+          {/* Dataset Header */}
+          <div className="border-b border-white/[0.07] p-4">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-base font-semibold text-white">
+                {selectedDataset?.title ?? "No dataset selected"}
+              </h2>
+              {selectedDataset && (
+                <>
+                  <StatusBadge tone={ORIGIN_TONE[selectedDataset.origin] ?? "slate"}>
+                    {selectedDataset.origin}
+                  </StatusBadge>
+                  <StatusBadge tone={STATUS_TONE[selectedDataset.status] ?? "slate"}>
+                    {selectedDataset.status}
+                  </StatusBadge>
+                </>
+              )}
+            </div>
+            <p className="mt-1 text-xs text-slate-400">
+              {selectedDataset?.description ||
+                "Read-only record feed with automatic sensitive-column redaction."}
+            </p>
+
+            {/* 6 Metadata Columns */}
+            <div className="mt-3 grid grid-cols-3 gap-3 border-t border-white/[0.06] pt-3 text-[11px] sm:grid-cols-6">
+              <div>
+                <div className="text-slate-500">Records</div>
+                <div className="mt-0.5 font-mono text-slate-200">
+                  {selectedDataset?.record_count.toLocaleString() ?? "—"}
+                </div>
+              </div>
+              <div>
+                <div className="text-slate-500">Source</div>
+                <div className="mt-0.5 truncate text-slate-200">
+                  {selectedDataset?.provenance.source || "Local CSV"}
+                </div>
+              </div>
+              <div>
+                <div className="text-slate-500">Licence</div>
+                <div className="mt-0.5 truncate text-amber-300">
+                  {selectedDataset?.provenance.licence || "UNVERIFIED"}
+                </div>
+              </div>
+              <div>
+                <div className="text-slate-500">Observation period</div>
+                <div className="mt-0.5 truncate font-mono text-slate-300">
+                  {selectedDataset?.observation_period
+                    ? `${selectedDataset.observation_period[0]} → ${selectedDataset.observation_period[1]}`
+                    : "Awaiting data"}
+                </div>
+              </div>
+              <div>
+                <div className="text-slate-500">Dataset version</div>
+                <div className="mt-0.5 truncate font-mono text-slate-300">
+                  {selectedDataset?.provenance.version || "Awaiting data"}
+                </div>
+              </div>
+              <div>
+                <div className="text-slate-500">Last updated</div>
+                <div className="mt-0.5 truncate font-mono text-slate-300">
+                  {selectedDataset?.provenance.last_updated || "Awaiting data"}
+                </div>
+              </div>
+            </div>
+
+            {/* Search + Action Buttons */}
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <div className="relative min-w-[180px] flex-1">
+                <Search className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-slate-500" />
+                <input
+                  type="text"
+                  value={recordSearch}
+                  onChange={(e) => {
+                    setPage(1);
+                    setRecordSearch(e.target.value);
+                  }}
+                  placeholder="Search records"
+                  className="w-full rounded-lg border border-white/[0.08] bg-[#070C18] py-1.5 pl-8 pr-2.5 text-xs text-slate-200 placeholder:text-slate-500 focus:border-sky-400/50 focus:outline-none"
+                />
+              </div>
+
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setShowColumnMenu((s) => !s)}
+                  className="inline-flex items-center gap-1 rounded-lg border border-white/[0.08] bg-[#070C18] px-2.5 py-1.5 text-xs text-slate-300 hover:bg-white/[0.05]"
+                >
+                  <Columns3 className="h-3 w-3" />
+                  Columns
+                </button>
+                {showColumnMenu && selectedDataset && (
+                  <div className="absolute right-0 z-20 mt-1 max-h-60 w-56 overflow-y-auto rounded-xl border border-white/[0.12] bg-[#070C18] p-2 shadow-xl">
+                    {selectedDataset.columns.map((c) => (
+                      <label
+                        key={c.name}
+                        className="flex cursor-pointer items-center gap-2 rounded px-2 py-1 text-xs text-slate-200 hover:bg-white/[0.05]"
                       >
-                        {d.l}
-                      </button>
+                        <input
+                          type="checkbox"
+                          checked={!hiddenCols[c.name]}
+                          onChange={() =>
+                            setHiddenCols((prev) => ({
+                              ...prev,
+                              [c.name]: !prev[c.name],
+                            }))
+                          }
+                        />
+                        <span className="truncate font-mono text-[11px]">
+                          {c.name}
+                        </span>
+                      </label>
                     ))}
                   </div>
-                  {selectedCohortFilter && (
-                    <button
-                      type="button"
-                      onClick={() => setSelectedCohortFilter(null)}
-                      className="text-xs text-astra-cyan hover:underline"
+                )}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setShowDateInputs((s) => !s)}
+                className={cn(
+                  "inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs transition",
+                  showDateInputs
+                    ? "border-sky-400/40 bg-sky-400/10 text-sky-200"
+                    : "border-white/[0.08] bg-[#070C18] text-slate-300 hover:bg-white/[0.05]"
+                )}
+              >
+                <SlidersHorizontal className="h-3 w-3" />
+                Date range
+              </button>
+            </div>
+
+            {showDateInputs && (
+              <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-slate-400">
+                <input
+                  type="date"
+                  value={startDate}
+                  onChange={(e) => {
+                    setPage(1);
+                    setStartDate(e.target.value);
+                  }}
+                  className="rounded-lg border border-white/[0.08] bg-[#070C18] px-2 py-1 text-xs text-slate-200"
+                />
+                <span>→</span>
+                <input
+                  type="date"
+                  value={endDate}
+                  onChange={(e) => {
+                    setPage(1);
+                    setEndDate(e.target.value);
+                  }}
+                  className="rounded-lg border border-white/[0.08] bg-[#070C18] px-2 py-1 text-xs text-slate-200"
+                />
+              </div>
+            )}
+
+            {activeFilterEntries.length > 0 && (
+              <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                {activeFilterEntries.map(([col, val]) => (
+                  <button
+                    key={col}
+                    type="button"
+                    onClick={() => {
+                      setPage(1);
+                      setColumnFilters((prev) => {
+                        const next = { ...prev };
+                        delete next[col];
+                        return next;
+                      });
+                    }}
+                    className="inline-flex items-center gap-1 rounded-full border border-sky-400/30 bg-sky-400/10 px-2 py-0.5 text-[11px] text-sky-200"
+                  >
+                    <Filter className="h-2.5 w-2.5" />
+                    {col}: {val}
+                    <X className="h-2.5 w-2.5" />
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Records Table */}
+          {recordsError && (
+            <div className="m-3 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-300">
+              {recordsError}
+            </div>
+          )}
+
+          <div className="flex-1 overflow-x-auto">
+            <table className="w-full border-collapse text-left text-xs">
+              <thead>
+                <tr className="border-b border-white/[0.08] bg-[#070C18]/70 text-[11px] text-slate-400">
+                  {visibleColumns.slice(0, 7).map((col) => (
+                    <th
+                      key={col.name}
+                      onClick={() => toggleSort(col.name)}
+                      className="cursor-pointer whitespace-nowrap px-3.5 py-2.5 font-medium hover:text-white"
                     >
-                      Clear: {selectedCohortFilter}
-                    </button>
-                  )}
+                      <span className="inline-flex items-center gap-1">
+                        {col.name}
+                        {sortCol === col.name &&
+                          (sortDesc ? (
+                            <ArrowDown className="h-3 w-3 text-sky-300" />
+                          ) : (
+                            <ArrowUp className="h-3 w-3 text-sky-300" />
+                          ))}
+                      </span>
+                    </th>
+                  ))}
+                  <th className="whitespace-nowrap px-3.5 py-2.5 text-right font-medium">
+                    Origin
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-white/[0.05]">
+                {recordsLoading ? (
+                  <tr>
+                    <td
+                      colSpan={visibleColumns.slice(0, 7).length + 1}
+                      className="px-4 py-10 text-center text-slate-400"
+                    >
+                      Loading records...
+                    </td>
+                  </tr>
+                ) : recordsData && recordsData.rows.length > 0 ? (
+                  recordsData.rows.map((row) => (
+                    <tr
+                      key={`${row.provenance.file}:${row.provenance.line}`}
+                      className="hover:bg-white/[0.025]"
+                    >
+                      {visibleColumns.slice(0, 7).map((col) => (
+                        <td
+                          key={col.name}
+                          className="max-w-[160px] truncate whitespace-nowrap px-3.5 py-2 text-slate-200"
+                          title={row.values[col.name] || ""}
+                        >
+                          {row.values[col.name] || (
+                            <span className="text-slate-600">—</span>
+                          )}
+                        </td>
+                      ))}
+                      <td className="whitespace-nowrap px-3.5 py-2 text-right">
+                        <span className="rounded border border-white/[0.08] bg-white/[0.04] px-1.5 py-0.5 font-mono text-[10px] text-slate-300">
+                          {row.provenance.origin} · #{row.provenance.line}
+                        </span>
+                      </td>
+                    </tr>
+                  ))
+                ) : (
+                  <tr>
+                    <td
+                      colSpan={visibleColumns.slice(0, 7).length + 1}
+                      className="px-4 py-10 text-center text-slate-400"
+                    >
+                      No matching records.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="flex items-center justify-between border-t border-white/[0.07] px-4 py-2.5 text-[11px] text-slate-400">
+            <span>
+              {recordsData
+                ? `${recordsData.total.toLocaleString()} records · page ${page} of ${totalPages}`
+                : "Record values load from /api/records"}
+            </span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                disabled={page <= 1 || recordsLoading}
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                className="inline-flex items-center gap-1 rounded border border-white/[0.08] bg-white/[0.03] px-2.5 py-1 text-slate-200 hover:bg-white/[0.07] disabled:opacity-40"
+              >
+                <ChevronLeft className="h-3 w-3" />
+                Previous
+              </button>
+              <button
+                type="button"
+                disabled={page >= totalPages || recordsLoading}
+                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                className="inline-flex items-center gap-1 rounded border border-white/[0.08] bg-white/[0.03] px-2.5 py-1 text-slate-200 hover:bg-white/[0.07] disabled:opacity-40"
+              >
+                Next
+                <ChevronRight className="h-3 w-3" />
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* Right Panel: CONTEXT ANALYSIS */}
+        <div className="space-y-4 rounded-2xl border border-white/[0.08] bg-[#040812]/85 p-4 lg:col-span-3">
+          <div>
+            <div className="font-mono text-[10px] tracking-wider text-slate-400 uppercase">
+              CONTEXT ANALYSIS
+            </div>
+            <h3 className="mt-1 text-sm font-semibold text-white">
+              {selectedDataset?.title ?? "Select a dataset"}
+            </h3>
+            <p className="mt-0.5 text-[11px] text-slate-400">
+              Follows your dataset, chart, map or graph selection.
+            </p>
+          </div>
+
+          {/* 2x2 KPI grid */}
+          <div className="grid grid-cols-2 gap-2">
+            <div className="rounded-xl border border-white/[0.07] bg-[#070C18] p-2.5">
+              <div className="text-[10px] text-slate-400">Records</div>
+              <div className="mt-0.5 font-mono text-sm font-semibold text-white">
+                {selectedDataset?.record_count.toLocaleString() ?? "—"}
+              </div>
+            </div>
+            <div className="rounded-xl border border-white/[0.07] bg-[#070C18] p-2.5">
+              <div className="text-[10px] text-slate-400">Completeness</div>
+              <div className="mt-0.5 font-mono text-sm font-semibold text-emerald-300">
+                {selectedDataset?.quality.completeness_pct != null
+                  ? `${selectedDataset.quality.completeness_pct}%`
+                  : "—"}
+              </div>
+            </div>
+            <div className="rounded-xl border border-white/[0.07] bg-[#070C18] p-2.5">
+              <div className="text-[10px] text-slate-400">Duplicates</div>
+              <div className="mt-0.5 font-mono text-sm font-semibold text-slate-200">
+                {selectedDataset?.quality.duplicate_rows ?? "—"}
+              </div>
+            </div>
+            <div className="rounded-xl border border-white/[0.07] bg-[#070C18] p-2.5">
+              <div className="text-[10px] text-slate-400">Relationships</div>
+              <div className="mt-0.5 font-mono text-sm font-semibold text-sky-300">
+                {datasetRelationships.length}
+              </div>
+            </div>
+          </div>
+
+          {/* PROVENANCE */}
+          <div className="border-t border-white/[0.07] pt-3">
+            <div className="mb-2 font-mono text-[10px] tracking-wider text-slate-400 uppercase">
+              PROVENANCE
+            </div>
+            <dl className="space-y-1.5 text-[11px]">
+              <div className="flex justify-between gap-2">
+                <dt className="text-slate-500">Source</dt>
+                <dd className="truncate text-right text-slate-200">
+                  {selectedDataset?.provenance.source || "Local CSV"}
+                </dd>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <dt className="text-slate-500">Origin</dt>
+                <dd>
+                  <StatusBadge
+                    tone={ORIGIN_TONE[selectedDataset?.origin ?? "UNCLASSIFIED"]}
+                  >
+                    {selectedDataset?.origin ?? "UNCLASSIFIED"}
+                  </StatusBadge>
+                </dd>
+              </div>
+              <div className="flex justify-between gap-2">
+                <dt className="text-slate-500">Version</dt>
+                <dd className="font-mono text-slate-300">
+                  {selectedDataset?.provenance.version || "Awaiting data"}
+                </dd>
+              </div>
+              <div className="flex justify-between gap-2">
+                <dt className="text-slate-500">Collected</dt>
+                <dd className="truncate font-mono text-slate-300">
+                  {selectedDataset?.provenance.collected_at || "Awaiting data"}
+                </dd>
+              </div>
+              <div className="flex justify-between gap-2">
+                <dt className="text-slate-500">Licence</dt>
+                <dd className="text-amber-300">
+                  {selectedDataset?.provenance.licence || "UNVERIFIED"}
+                </dd>
+              </div>
+              <div className="flex justify-between gap-2">
+                <dt className="text-slate-500">PII redacted</dt>
+                <dd className="font-mono text-amber-300">
+                  {selectedDataset?.hidden_sensitive_columns.length ?? 0} cols
+                </dd>
+              </div>
+              <div className="flex justify-between gap-2">
+                <dt className="text-slate-500">Tenant owner</dt>
+                <dd className="text-slate-300">
+                  {selectedDataset?.provenance.tenant || "Awaiting data"}
+                </dd>
+              </div>
+            </dl>
+          </div>
+
+          {/* OBSERVATIONS & PATTERNS + CTAs */}
+          <div className="border-t border-white/[0.07] pt-3">
+            <div className="font-mono text-[10px] tracking-wider text-slate-400 uppercase">
+              OBSERVATIONS &amp; PATTERNS
+            </div>
+            <p className="mt-1 text-[11px] leading-relaxed text-slate-400">
+              {selectedGeo
+                ? `Selected map point: ${selectedGeo.label || selectedGeo.dataset} (${selectedGeo.lat.toFixed(2)}, ${selectedGeo.lon.toFixed(2)}).`
+                : selectedRel
+                  ? `Selected link: ${selectedRel.from} → ${selectedRel.to} (${selectedRel.evidence.matched_rows} matched).`
+                  : "Statistical summaries derive directly from loaded records. No predictions are shown until validated."}
+            </p>
+
+            <div className="mt-3 space-y-2">
+              <button
+                type="button"
+                onClick={() =>
+                  selectedDataset
+                    ? openSchemaDrawer(selectedDataset)
+                    : analyticsRef.current?.scrollIntoView({ behavior: "smooth" })
+                }
+                className="w-full rounded-lg bg-sky-400 px-3 py-2 text-xs font-semibold text-slate-950 transition hover:bg-sky-300"
+              >
+                Explore further
+              </button>
+              <button
+                type="button"
+                onClick={openCompareDrawer}
+                className="w-full rounded-lg border border-white/[0.1] bg-white/[0.03] px-3 py-1.5 text-xs text-slate-200 hover:bg-white/[0.07]"
+              >
+                Compare datasets
+              </button>
+              <button
+                type="button"
+                onClick={() => router.push("/intelligence")}
+                className="w-full rounded-lg border border-white/[0.1] bg-white/[0.03] px-3 py-1.5 text-xs text-slate-200 hover:bg-white/[0.07]"
+              >
+                Open in Intelligence →
+              </button>
+              <button
+                type="button"
+                disabled={!selectedDataset?.scenario_lab_ready}
+                onClick={() => router.push("/simulator")}
+                className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-white/[0.08] bg-white/[0.02] px-3 py-1.5 text-xs text-slate-300 hover:bg-white/[0.06] disabled:cursor-not-allowed disabled:opacity-45"
+              >
+                {!selectedDataset?.scenario_lab_ready && (
+                  <Lock className="h-3 w-3" />
+                )}
+                Use in Scenario Lab
+              </button>
+              {!selectedDataset?.scenario_lab_ready && (
+                <p className="text-center text-[10px] text-slate-500">
+                  Scenario Lab unlocks once this dataset passes validation.
+                </p>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* 5. VISUAL ANALYTICS */}
+      <section
+        ref={analyticsRef}
+        className="rounded-2xl border border-white/[0.08] bg-[#040812]/85 p-5"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="font-mono text-[11px] tracking-wider text-slate-300 uppercase">
+            VISUAL ANALYTICS · DERIVED FROM LOADED RECORDS
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={openCompareDrawer}
+              className="rounded-lg border border-white/[0.1] bg-white/[0.03] px-3 py-1 text-xs text-slate-300 hover:bg-white/[0.07]"
+            >
+              Compare datasets
+            </button>
+          </div>
+        </div>
+
+        {/* Controls row */}
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-y border-white/[0.07] py-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              value={aggDimension}
+              onChange={(e) => setAggDimension(e.target.value)}
+              className="rounded-lg border border-white/[0.08] bg-[#070C18] px-2.5 py-1.5 text-xs text-slate-200 focus:outline-none"
+            >
+              {selectedDataset?.dimensions.map((d) => (
+                <option key={d} value={d}>
+                  Dimension: {d}
+                </option>
+              ))}
+            </select>
+
+            <select
+              value={aggMode}
+              onChange={(e) => setAggMode(e.target.value as AggMode)}
+              className="rounded-lg border border-white/[0.08] bg-[#070C18] px-2.5 py-1.5 text-xs text-slate-200 focus:outline-none"
+            >
+              <option value="count">Aggregate: Count</option>
+              <option
+                value="sum"
+                disabled={(selectedDataset?.measures.length ?? 0) === 0}
+              >
+                Aggregate: Sum
+              </option>
+              <option
+                value="avg"
+                disabled={(selectedDataset?.measures.length ?? 0) === 0}
+              >
+                Aggregate: Avg
+              </option>
+              <option
+                value="min"
+                disabled={(selectedDataset?.measures.length ?? 0) === 0}
+              >
+                Aggregate: Min
+              </option>
+              <option
+                value="max"
+                disabled={(selectedDataset?.measures.length ?? 0) === 0}
+              >
+                Aggregate: Max
+              </option>
+            </select>
+
+            {aggMode !== "count" && (
+              <select
+                value={aggMeasure}
+                onChange={(e) => setAggMeasure(e.target.value)}
+                className="rounded-lg border border-white/[0.08] bg-[#070C18] px-2.5 py-1.5 text-xs text-slate-200 focus:outline-none"
+              >
+                {selectedDataset?.measures.map((m) => (
+                  <option key={m} value={m}>
+                    Measure: {m}
+                  </option>
+                ))}
+              </select>
+            )}
+          </div>
+
+          <div className="flex items-center rounded-lg border border-white/[0.08] bg-[#070C18] p-0.5 text-xs">
+            {(["Bar", "Line", "Pie", "Scatter"] as ChartKind[]).map((kind) => (
+              <button
+                key={kind}
+                type="button"
+                onClick={() => setChartKind(kind)}
+                className={cn(
+                  "rounded-md px-3 py-1 transition",
+                  chartKind === kind
+                    ? "bg-sky-400 font-semibold text-slate-950"
+                    : "text-slate-400 hover:text-white"
+                )}
+              >
+                {kind}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Two-column chart layout */}
+        <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
+          {/* Left Chart */}
+          <div className="rounded-xl border border-white/[0.07] bg-[#070C18]/70 p-4">
+            <div className="mb-3 flex items-center justify-between">
+              <div className="text-xs font-medium text-slate-200">
+                {aggMode === "count" ? "Record count" : `${aggMode}(${aggMeasure})`}{" "}
+                by {aggDimension || "dimension"}
+              </div>
+              <StatusBadge tone="cyan">
+                {aggData?.status ?? "DERIVED"}
+              </StatusBadge>
+            </div>
+            <div className="h-56 w-full">
+              {aggLoading ? (
+                <div className="flex h-full items-center justify-center text-xs text-slate-400">
+                  Loading aggregation...
                 </div>
-                <div className="h-[295px] w-full">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart
-                      data={cohortChartData}
-                      layout="vertical"
-                      margin={{ top: 4, right: 20, left: 10, bottom: 4 }}
-                    >
-                      <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" horizontal={false} />
-                      <XAxis
-                        type="number"
-                        domain={[0, 100]}
-                        tickFormatter={(v) => `${v}%`}
-                        tick={{ fontSize: 11, fill: "#94A3B8" }}
-                      />
-                      <YAxis
-                        type="category"
-                        dataKey="name"
-                        width={105}
-                        tick={{ fontSize: 11, fill: "#CBD5E1" }}
-                      />
+              ) : aggData && aggData.series.length > 0 ? (
+                <ResponsiveContainer width="100%" height="100%">
+                  {chartKind === "Bar" ? (
+                    <BarChart data={aggData.series}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" />
+                      <XAxis dataKey="label" tick={{ fill: "#94a3b8", fontSize: 10 }} />
+                      <YAxis tick={{ fill: "#94a3b8", fontSize: 10 }} />
                       <Tooltip
                         contentStyle={{
-                          backgroundColor: "#090F1B",
-                          borderColor: "rgba(255,255,255,0.1)",
-                          fontSize: "12px",
-                          color: "#E2E8F0",
+                          backgroundColor: "#070C18",
+                          borderColor: "rgba(255,255,255,0.12)",
+                          borderRadius: "8px",
+                          fontSize: "11px",
                         }}
                       />
                       <Bar
-                        dataKey="lateRatePct"
-                        name="Late rate %"
-                        radius={[0, 4, 4, 0]}
+                        dataKey="value"
+                        radius={[4, 4, 0, 0]}
                         className="cursor-pointer"
-                        onClick={(entry) => {
-                          if (entry?.name) {
-                            setSelectedCohortFilter((prev) =>
-                              prev === entry.name ? null : String(entry.name)
-                            );
-                          }
-                        }}
+                        onClick={(d) => toggleCrossFilter(d?.label)}
                       >
-                        {cohortChartData.map((entry) => (
+                        {aggData.series.map((s) => (
                           <Cell
-                            key={entry.name}
+                            key={s.label}
                             fill={
-                              selectedCohortFilter === entry.name
-                                ? "#38BDF8"
-                                : "#334155"
+                              columnFilters[aggDimension] === s.label
+                                ? "#34d399"
+                                : "#38bdf8"
                             }
                           />
                         ))}
                       </Bar>
                     </BarChart>
-                  </ResponsiveContainer>
-                </div>
-              </>
-            )}
-
-            {chartTab === "FREIGHT" && (
-              <div className="h-[330px] w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart
-                    data={freightChartData.slice(0, 8)}
-                    margin={{ top: 8, right: 12, left: 0, bottom: 38 }}
-                  >
-                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" vertical={false} />
-                    <XAxis
-                      dataKey="corridor"
-                      angle={-25}
-                      textAnchor="end"
-                      interval={0}
-                      tick={{ fontSize: 10, fill: "#94A3B8" }}
-                    />
-                    <YAxis tick={{ fontSize: 11, fill: "#94A3B8" }} />
-                    <Tooltip
-                      contentStyle={{
-                        backgroundColor: "#090F1B",
-                        borderColor: "rgba(255,255,255,0.1)",
-                        fontSize: "12px",
-                        color: "#E2E8F0",
-                      }}
-                    />
-                    <Legend wrapperStyle={{ fontSize: "11px" }} />
-                    <Bar dataKey="standardCost" name="Standard $/u" fill="#475569" radius={[3, 3, 0, 0]} />
-                    <Bar dataKey="expeditedCost" name="Expedited $/u" fill="#38BDF8" radius={[3, 3, 0, 0]} />
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
-            )}
-
-            {chartTab === "EMISSIONS" && (
-              <div className="h-[330px] w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart
-                    data={emissionsChartData}
-                    layout="vertical"
-                    margin={{ top: 4, right: 20, left: 10, bottom: 4 }}
-                  >
-                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" horizontal={false} />
-                    <XAxis type="number" tick={{ fontSize: 11, fill: "#94A3B8" }} />
-                    <YAxis
-                      type="category"
-                      dataKey="mode"
-                      width={130}
-                      tick={{ fontSize: 10, fill: "#CBD5E1" }}
-                    />
-                    <Tooltip
-                      contentStyle={{
-                        backgroundColor: "#090F1B",
-                        borderColor: "rgba(255,255,255,0.1)",
-                        fontSize: "12px",
-                        color: "#E2E8F0",
-                      }}
-                    />
-                    <Bar dataKey="co2e" name="g CO2e / tonne-km" fill="#38BDF8" radius={[0, 4, 4, 0]} />
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
-            )}
-
-            {chartTab === "LEAKAGE" && (
-              <div className="space-y-2">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="text-slate-400">
-                    Chronological 80/20 clean vs. leaked split
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setShowLeaked((v) => !v)}
-                    className={cn(
-                      "rounded-md border px-2.5 py-1 text-[11px] transition-colors",
-                      showLeaked
-                        ? "border-rose-400/35 bg-rose-500/10 text-rose-300"
-                        : "border-white/[0.08] bg-astra-space text-slate-400 hover:text-slate-200"
-                    )}
-                  >
-                    {showLeaked ? "Hide leaked" : "Compare leaked"}
-                  </button>
-                </div>
-                <div className="h-[300px] w-full">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={leakageChartData} margin={{ top: 8, right: 12, left: 0, bottom: 4 }}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" vertical={false} />
-                      <XAxis dataKey="metric" tick={{ fontSize: 11, fill: "#94A3B8" }} />
-                      <YAxis domain={[0, 100]} tick={{ fontSize: 11, fill: "#94A3B8" }} />
+                  ) : chartKind === "Line" ? (
+                    <LineChart data={aggData.series}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" />
+                      <XAxis dataKey="label" tick={{ fill: "#94a3b8", fontSize: 10 }} />
+                      <YAxis tick={{ fill: "#94a3b8", fontSize: 10 }} />
                       <Tooltip
                         contentStyle={{
-                          backgroundColor: "#090F1B",
-                          borderColor: "rgba(255,255,255,0.1)",
-                          fontSize: "12px",
-                          color: "#E2E8F0",
+                          backgroundColor: "#070C18",
+                          borderColor: "rgba(255,255,255,0.12)",
+                          borderRadius: "8px",
+                          fontSize: "11px",
                         }}
                       />
-                      <Legend wrapperStyle={{ fontSize: "11px" }} />
-                      <Bar dataKey="clean" name="Clean split %" fill="#14B8A6" radius={[4, 4, 0, 0]} />
-                      {showLeaked && (
-                        <Bar dataKey="leaked" name="Leaked split %" fill="#EF4444" radius={[4, 4, 0, 0]} />
-                      )}
-                    </BarChart>
-                  </ResponsiveContainer>
+                      <Line
+                        type="monotone"
+                        dataKey="value"
+                        stroke="#38bdf8"
+                        strokeWidth={2}
+                        dot={{ r: 3 }}
+                      />
+                    </LineChart>
+                  ) : chartKind === "Pie" ? (
+                    <PieChart>
+                      <Tooltip
+                        contentStyle={{
+                          backgroundColor: "#070C18",
+                          borderColor: "rgba(255,255,255,0.12)",
+                          borderRadius: "8px",
+                          fontSize: "11px",
+                        }}
+                      />
+                      <Pie
+                        data={aggData.series}
+                        dataKey="value"
+                        nameKey="label"
+                        cx="50%"
+                        cy="50%"
+                        outerRadius={78}
+                        onClick={(d) => toggleCrossFilter(d?.label)}
+                      >
+                        {aggData.series.map((s, idx) => (
+                          <Cell
+                            key={s.label}
+                            fill={PIE_COLORS[idx % PIE_COLORS.length]}
+                          />
+                        ))}
+                      </Pie>
+                    </PieChart>
+                  ) : (
+                    <ScatterChart>
+                      <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" />
+                      <XAxis dataKey="label" name={aggDimension} tick={{ fill: "#94a3b8", fontSize: 10 }} />
+                      <YAxis dataKey="value" name={aggMode} tick={{ fill: "#94a3b8", fontSize: 10 }} />
+                      <ZAxis range={[60, 60]} />
+                      <Tooltip
+                        contentStyle={{
+                          backgroundColor: "#070C18",
+                          borderColor: "rgba(255,255,255,0.12)",
+                          borderRadius: "8px",
+                          fontSize: "11px",
+                        }}
+                      />
+                      <Scatter data={aggData.series} fill="#38bdf8" />
+                    </ScatterChart>
+                  )}
+                </ResponsiveContainer>
+              ) : (
+                <div className="flex h-full items-center justify-center text-xs text-slate-500">
+                  No aggregation series available.
                 </div>
-              </div>
-            )}
-          </div>
-        </TelemetryPanel>
-      </div>
-
-      {/* Dataset Catalog */}
-      <TelemetryPanel>
-        <PanelHeader
-          title="Dataset catalogue"
-          subtitle="Toggle datasets into the Intelligence Layer or inspect provenance, licence and quality"
-          badge={<span className="font-mono text-xs text-slate-400">{filteredDatasets.length} sources</span>}
-          actions={
-            <div className="flex flex-wrap items-end gap-3">
-              <div>
-                <label
-                  htmlFor="explorer-search"
-                  className="mb-1 block text-[11px] font-medium text-slate-400"
-                >
-                  Filter datasets
-                </label>
-                <div className="relative">
-                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" strokeWidth={1.5} />
-                  <input
-                    id="explorer-search"
-                    type="text"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Name, provider, region"
-                    className="w-56 rounded-xl border border-white/[0.09] bg-black/40 py-2 pl-9 pr-3 text-xs text-slate-100 placeholder:text-slate-500 focus:border-sky-400 focus:outline-none"
-                  />
-                </div>
-              </div>
-              <div>
-                <label
-                  htmlFor="explorer-provenance"
-                  className="mb-1 block text-[11px] font-medium text-slate-400"
-                >
-                  Provenance
-                </label>
-                <select
-                  id="explorer-provenance"
-                  value={provenanceFilter}
-                  onChange={(e) => setProvenanceFilter(e.target.value)}
-                  className="rounded-xl border border-white/[0.09] bg-black/40 px-3.5 py-2 text-xs text-slate-100 focus:border-sky-400 focus:outline-none"
-                >
-                  <option value="ALL">All provenance</option>
-                  <option value="HISTORICAL_DATASET">Real historical</option>
-                  <option value="BENCHMARK_REFERENCE">Benchmark ref</option>
-                  <option value="SYNTHETIC_DEMO">Synthetic demo</option>
-                  <option value="UNAVAILABLE">Unavailable</option>
-                </select>
-              </div>
-            </div>
-          }
-        />
-
-        {/* 7-Category Filter Strip */}
-        <div className="flex flex-wrap items-center gap-1.5 border-b border-white/[0.08] px-5 py-3">
-          <Filter className="mr-1 h-4 w-4 text-slate-500" strokeWidth={1.5} />
-          {CATEGORIES.map((cat) => (
-            <button
-              key={cat.key}
-              type="button"
-              onClick={() => setSelectedCategory(cat.key)}
-              className={cn(
-                "rounded-md border px-2.5 py-1 text-xs transition-colors",
-                selectedCategory === cat.key
-                  ? "border-sky-400/35 bg-astra-surface text-slate-100"
-                  : "border-transparent text-slate-400 hover:text-slate-200"
               )}
-            >
-              {cat.label}
-            </button>
-          ))}
-        </div>
-
-        {/* Dataset Cards Grid */}
-        {filteredDatasets.length === 0 ? (
-          <div className="flex flex-col items-center justify-center gap-3 px-6 py-12 text-center">
-            <p className="text-sm text-slate-300">
-              No datasets match the current category or search filter.
-            </p>
-            <button
-              type="button"
-              onClick={() => {
-                setSelectedCategory("ALL");
-                setProvenanceFilter("ALL");
-                setSearchQuery("");
-              }}
-              className="rounded-xl bg-white px-4 py-2 text-xs font-semibold text-slate-950 transition-colors hover:bg-sky-50"
-            >
-              Reset dataset filters
-            </button>
+            </div>
+            <div className="mt-2 text-[11px] text-slate-500">
+              Click a bar or slice to cross-filter the table, trend, and context panel.
+            </div>
           </div>
-        ) : (
-        <div className="grid grid-cols-1 gap-4 p-5 md:grid-cols-2 xl:grid-cols-3">
-          {filteredDatasets.map((ds) => {
-            const isActiveInLayer = activeDatasetIds.includes(ds.dataset_id);
-            const isAvailable = ds.availability === "ACTIVE";
-            return (
-              <div
-                key={ds.dataset_id}
+
+          {/* Right Chart: Date Trend */}
+          <div className="rounded-xl border border-white/[0.07] bg-[#070C18]/70 p-4">
+            <div className="mb-3 flex items-center justify-between">
+              <div className="text-xs font-medium text-slate-200">
+                Trend over time{" "}
+                {columnFilters[aggDimension]
+                  ? `(${columnFilters[aggDimension]})`
+                  : ""}
+              </div>
+              <StatusBadge tone="cyan">DERIVED</StatusBadge>
+            </div>
+            <div className="h-56 w-full">
+              {trendData && trendData.series.length > 0 ? (
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart data={trendData.series}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" />
+                    <XAxis dataKey="label" tick={{ fill: "#94a3b8", fontSize: 10 }} />
+                    <YAxis tick={{ fill: "#94a3b8", fontSize: 10 }} />
+                    <Tooltip
+                      contentStyle={{
+                        backgroundColor: "#070C18",
+                        borderColor: "rgba(255,255,255,0.12)",
+                        borderRadius: "8px",
+                        fontSize: "11px",
+                      }}
+                    />
+                    <Line
+                      type="monotone"
+                      dataKey="value"
+                      stroke="#34d399"
+                      strokeWidth={2}
+                      strokeDasharray="4 4"
+                      dot={{ r: 2.5, fill: "#34d399" }}
+                    />
+                  </LineChart>
+                </ResponsiveContainer>
+              ) : (
+                <div className="flex h-full items-center justify-center text-center text-xs text-slate-500">
+                  No date column detected in this dataset for time-series trend.
+                </div>
+              )}
+            </div>
+            <div className="mt-2 text-[11px] text-slate-500">
+              {columnFilters[aggDimension]
+                ? `Filter: ${aggDimension} = ${columnFilters[aggDimension]}`
+                : "Filter: all records"}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 6. GLOBAL GEOGRAPHIC EXPLORER */}
+      <section className="rounded-2xl border border-white/[0.08] bg-[#040812]/85 p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2 font-mono text-[11px] tracking-wider text-slate-300 uppercase">
+            <Globe2 className="h-3.5 w-3.5 text-sky-400" />
+            GLOBAL GEOGRAPHIC EXPLORER
+          </div>
+          <div className="flex flex-wrap items-center gap-1">
+            {GEO_TABS.map((tab) => (
+              <button
+                key={tab}
+                type="button"
+                onClick={() => setGeoTab(tab)}
                 className={cn(
-                  "flex flex-col justify-between rounded-xl border p-4 transition-colors",
-                  isAvailable
-                    ? isActiveInLayer
-                      ? "border-white/[0.14] bg-astra-surface"
-                      : "border-white/[0.06] bg-astra-space"
-                    : "border-rose-500/20 bg-rose-950/10 opacity-80"
+                  "rounded-lg px-2.5 py-1 text-xs transition",
+                  geoTab === tab
+                    ? "bg-sky-400 font-semibold text-slate-950"
+                    : "text-slate-400 hover:bg-white/[0.05] hover:text-white"
                 )}
               >
-                <div>
-                  <div className="flex items-start justify-between gap-2">
-                    <ProvenanceBadge provenance={ds.provenance} />
-                    <span className="font-mono text-[11px] text-slate-400">
-                      {ds.data_format}
-                    </span>
-                  </div>
-                  <h3 className="mt-3 text-sm font-medium text-slate-100">
-                    {ds.name}
-                  </h3>
-                  <div className="mt-0.5 text-xs text-slate-400">{ds.provider}</div>
-                  <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-slate-300">
-                    {ds.description}
-                  </p>
-                </div>
-
-                <div className="mt-4 space-y-3 border-t border-white/[0.06] pt-3">
-                  <div className="grid grid-cols-3 gap-2 text-xs">
-                    <div>
-                      <span className="text-[11px] text-slate-500">Quality</span>
-                      <div className="font-mono text-slate-200 tabular-nums">
-                        {ds.quality_score != null ? `${ds.quality_score}%` : "N/A"}
-                      </div>
-                    </div>
-                    <div>
-                      <span className="text-[11px] text-slate-500">Complete</span>
-                      <div className="font-mono text-slate-200 tabular-nums">
-                        {ds.completeness_pct != null ? `${ds.completeness_pct}%` : "0%"}
-                      </div>
-                    </div>
-                    <div>
-                      <span className="text-[11px] text-slate-500">Records</span>
-                      <div className="font-mono text-slate-200 tabular-nums">
-                        {ds.record_count.toLocaleString()}
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center justify-between gap-2">
-                    <button
-                      type="button"
-                      onClick={() => inspectDataset(ds)}
-                      className="rounded-md border border-white/[0.08] bg-astra-space px-2.5 py-1 text-xs text-slate-300 transition-colors hover:bg-astra-panel hover:text-slate-100"
-                    >
-                      Metadata
-                    </button>
-                    {isAvailable ? (
-                      <button
-                        type="button"
-                        onClick={() => toggleDatasetActive(ds.dataset_id)}
-                        className={cn(
-                          "inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors",
-                          isActiveInLayer
-                            ? "border-teal-400/30 bg-teal-400/10 text-teal-300"
-                            : "border-white/[0.08] bg-astra-space text-slate-400 hover:text-slate-200"
-                        )}
-                      >
-                        <CheckCircle2 className="h-3.5 w-3.5" strokeWidth={1.5} />
-                        {isActiveInLayer ? "Active" : "Activate"}
-                      </button>
-                    ) : (
-                      <span className="font-mono text-[11px] text-rose-400">
-                        Offline
-                      </span>
-                    )}
-                  </div>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-        )}
-      </TelemetryPanel>
-
-      {/* Operational Orders Preview Table */}
-      <TelemetryPanel>
-        <PanelHeader
-          title="Operational order records"
-          subtitle="Non-PII order-item records normalized into the Intelligence Layer"
-          badge={
-            selectedCohortFilter ? (
-              <StatusBadge tone="amber">Filter: {selectedCohortFilter}</StatusBadge>
-            ) : (
-              <span className="font-mono text-xs text-slate-400">
-                {filteredOrders.length} rows
-              </span>
-            )
-          }
-        />
-        <div className="overflow-x-auto">
-          {filteredOrders.length === 0 ? (
-            <div className="flex flex-col items-center justify-center gap-3 px-6 py-10 text-center">
-              <p className="text-sm text-slate-300">
-                No order records match the active cohort or search filter.
-              </p>
-              <button
-                type="button"
-                onClick={() => {
-                  setSelectedCohortFilter(null);
-                  setSearchQuery("");
-                }}
-                className="rounded-xl bg-white px-4 py-2 text-xs font-semibold text-slate-950 transition-colors hover:bg-sky-50"
-              >
-                Clear order filters
+                {tab}
               </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="relative mt-4 overflow-hidden rounded-xl border border-white/[0.07] bg-[#050A14]">
+          <svg
+            viewBox="0 0 1000 420"
+            className="h-64 w-full select-none"
+            role="img"
+            aria-label="Schematic world map"
+          >
+            {/* Subtle schematic continents */}
+            <g fill="#122138" stroke="#1e3556" strokeWidth="1">
+              {/* North America */}
+              <polygon points="110,75 265,65 295,120 240,185 180,195 140,145" />
+              {/* South America */}
+              <polygon points="245,215 315,235 300,320 265,375 235,310" />
+              {/* Europe */}
+              <polygon points="445,70 545,65 555,125 470,135 445,110" />
+              {/* Africa */}
+              <polygon points="455,145 555,145 575,220 530,315 480,275 450,200" />
+              {/* Asia */}
+              <polygon points="555,65 815,75 845,165 760,210 645,195 570,145" />
+              {/* Australia */}
+              <polygon points="735,265 835,265 845,325 750,330" />
+            </g>
+
+            {/* Plotted geo features */}
+            {filteredGeo.map((feat) => {
+              const { x, y } = projectLonLat(feat.lon, feat.lat);
+              const isSelected =
+                selectedGeo?.dataset === feat.dataset &&
+                selectedGeo?.line === feat.line;
+              return (
+                <g
+                  key={`${feat.dataset}-${feat.line}`}
+                  className="cursor-pointer"
+                  onClick={() => setSelectedGeo(feat)}
+                >
+                  <circle
+                    cx={x}
+                    cy={y}
+                    r={isSelected ? 8 : 5}
+                    fill={isSelected ? "#34d399" : "#38bdf8"}
+                    fillOpacity={0.85}
+                    stroke="#040812"
+                    strokeWidth={1.5}
+                  />
+                </g>
+              );
+            })}
+          </svg>
+
+          {filteredGeo.length === 0 && (
+            <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+              <div className="max-w-xs rounded-xl border border-white/[0.1] bg-[#070C18]/90 px-5 py-3.5 text-center shadow-2xl">
+                <div className="text-xs font-semibold text-white">
+                  No verified locations yet
+                </div>
+                <p className="mt-1 text-[11px] text-slate-400">
+                  Add <span className="font-mono text-sky-300">geo</span>{" "}
+                  metadata to a dataset&apos;s{" "}
+                  <span className="font-mono">.meta.json</span> to map
+                  facilities or suppliers.
+                </p>
+              </div>
             </div>
-          ) : (
-          <table className="w-full border-collapse text-left text-xs">
-            <thead>
-              <tr className="border-b border-white/[0.08] bg-astra-space text-[11px] text-slate-400">
-                <th className="px-4 py-2.5 font-medium">Order ID</th>
-                <th className="px-4 py-2.5 font-medium">Shipping mode</th>
-                <th className="px-4 py-2.5 font-medium">Market</th>
-                <th className="px-4 py-2.5 font-medium">Region</th>
-                <th className="px-4 py-2.5 font-medium">Category</th>
-                <th className="px-4 py-2.5 text-right font-medium">Item total</th>
-                <th className="px-4 py-2.5 text-center font-medium">Status</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-white/[0.05]">
-              {filteredOrders.map((row, i) => {
-                const isLate = Number(row["Late_delivery_risk"]) === 1;
-                return (
-                  <tr key={`${row["Order Id"]}-${i}`} className="hover:bg-astra-surface/50">
-                    <td className="px-4 py-2.5 font-mono text-slate-200">
-                      {String(row["Order Id"] ?? "—")}
-                    </td>
-                    <td className="px-4 py-2.5 text-slate-200">
-                      {String(row["Shipping Mode"] ?? "—")}
-                    </td>
-                    <td className="px-4 py-2.5 text-slate-300">
-                      {String(row["Market"] ?? "—")}
-                    </td>
-                    <td className="px-4 py-2.5 text-slate-400">
-                      {String(row["Order Region"] ?? "—")}
-                    </td>
-                    <td className="px-4 py-2.5 text-slate-300">
-                      {String(row["Category Name"] ?? "—")}
-                    </td>
-                    <td className="px-4 py-2.5 text-right font-mono text-slate-200 tabular-nums">
-                      {formatCurrency(Number(row["Order Item Total"] ?? 0))}
-                    </td>
-                    <td className="px-4 py-2.5 text-center">
-                      <StatusBadge tone={isLate ? "crimson" : "teal"}>
-                        {isLate ? "Late" : "On time"}
-                      </StatusBadge>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
           )}
         </div>
-      </TelemetryPanel>
+
+        <div className="mt-2 flex items-center justify-between text-[11px] text-slate-500">
+          <span>
+            {selectedGeo
+              ? `${selectedGeo.label || selectedGeo.dataset} · (${selectedGeo.lat.toFixed(3)}, ${selectedGeo.lon.toFixed(3)}) · ${selectedGeo.origin}`
+              : "Select a feature to see attributes, source, observation date and confidence"}
+          </span>
+          <span>Schematic base map</span>
+        </div>
+      </section>
+
+      {/* 7. RELATIONSHIP EXPLORER */}
+      <section className="rounded-2xl border border-white/[0.08] bg-[#040812]/85 p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2 font-mono text-[11px] tracking-wider text-slate-300 uppercase">
+            <GitBranch className="h-3.5 w-3.5 text-violet-400" />
+            RELATIONSHIP EXPLORER ·{" "}
+            {snapshot && snapshot.relationships.length > 0
+              ? `${snapshot.relationships.length} DECLARED LINKS`
+              : "SCHEMA VIEW, NO RECORDS LINKED"}
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {["VERIFIED", "DERIVED", "ESTIMATED", "SYNTHETIC", "UNAVAILABLE"].map(
+              (s) => (
+                <StatusBadge key={s} tone={STATUS_TONE[s] ?? "slate"}>
+                  {s}
+                </StatusBadge>
+              )
+            )}
+          </div>
+        </div>
+
+        {snapshot && snapshot.relationships.length > 0 ? (
+          <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+            {snapshot.relationships.map((rel, idx) => {
+              const active = selectedRel === rel;
+              return (
+                <button
+                  key={`${rel.from}-${rel.to}-${idx}`}
+                  type="button"
+                  onClick={() => setSelectedRel(rel)}
+                  className={cn(
+                    "rounded-xl border p-3.5 text-left transition",
+                    active
+                      ? "border-sky-400/50 bg-sky-400/10"
+                      : "border-white/[0.07] bg-[#070C18]/70 hover:border-white/[0.15]"
+                  )}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="truncate font-mono text-xs text-white">
+                      {rel.from} → {rel.to}
+                    </span>
+                    <StatusBadge tone={STATUS_TONE[rel.status] ?? "slate"}>
+                      {rel.status}
+                    </StatusBadge>
+                  </div>
+                  <div className="mt-1 text-[11px] text-slate-400">
+                    {rel.relation} ·{" "}
+                    <span className="font-mono text-slate-300">
+                      {rel.evidence.key}
+                    </span>
+                  </div>
+                  <div className="mt-1 font-mono text-[10px] text-emerald-300">
+                    {rel.evidence.matched_rows} / {rel.evidence.rows_with_key}{" "}
+                    matched rows
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="mt-4 rounded-xl border border-white/[0.06] bg-[#050A14] p-6">
+            <div className="flex flex-wrap items-center justify-around gap-6 text-center text-xs text-slate-300">
+              {[
+                { label: "Suppliers", color: "border-emerald-400" },
+                { label: "Products", color: "border-sky-400" },
+                { label: "Orders", color: "border-slate-400" },
+                { label: "Purchase orders", color: "border-amber-400" },
+                { label: "Facilities", color: "border-teal-400" },
+                { label: "Disruption events", color: "border-rose-400" },
+              ].map((node) => (
+                <div key={node.label} className="flex flex-col items-center gap-2">
+                  <div
+                    className={cn(
+                      "h-7 w-7 rounded-full border-2 bg-[#070C18]",
+                      node.color
+                    )}
+                  />
+                  <span className="text-[11px] text-slate-400">
+                    {node.label}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        <div className="mt-2.5 text-[11px] text-slate-500">
+          {selectedRel
+            ? `Edge evidence: ${selectedRel.evidence.key} (${selectedRel.evidence.matched_rows}/${selectedRel.evidence.rows_with_key} matched rows) · Status: ${selectedRel.status}`
+            : "Select an edge to see its evidence and confidence. Shared country, category or name never creates a link."}
+        </div>
+      </section>
     </div>
   );
 }

@@ -197,3 +197,31 @@ def test_intelligence_catalog() -> None:
     assert len(body["freight_benchmarks"]) >= 1
     assert len(body["emissions_factors"]) >= 1
     assert len(body["weather_hazards"]) >= 1
+
+
+def test_explorer_feed_endpoints() -> None:
+    snap_resp = client.get("/api/explorer")
+    assert snap_resp.status_code == 200
+    snap = snap_resp.json()
+    assert snap["telemetry"]["datasets"] >= 1
+    assert snap["telemetry"]["records"] >= 1
+    ds_ids = [d["id"] for d in snap["datasets"]]
+    assert "DataCo_sample_100" in ds_ids
+
+    dataco = next(d for d in snap["datasets"] if d["id"] == "DataCo_sample_100")
+    # Sensitive columns like Customer Email / Password / Fname / Lname are redacted
+    assert dataco["hidden_sensitive_columns"]
+
+    rec_resp = client.get("/api/records?dataset=DataCo_sample_100&page=1&size=10")
+    assert rec_resp.status_code == 200
+    rec = rec_resp.json()
+    assert rec["total"] == dataco["record_count"]
+    assert len(rec["rows"]) <= 10
+    assert rec["rows"][0]["provenance"]["file"] == "DataCo_sample_100.csv"
+
+    dim = dataco["dimensions"][0]
+    agg_resp = client.get(f"/api/aggregate?dataset=DataCo_sample_100&dimension={dim}&agg=count")
+    assert agg_resp.status_code == 200
+    agg = agg_resp.json()
+    assert agg["status"] == "DERIVED"
+    assert len(agg["series"]) >= 1

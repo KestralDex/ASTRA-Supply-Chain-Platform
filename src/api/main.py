@@ -53,6 +53,12 @@ from src.context.disruption import (
     DisruptionEvent,
     DisruptionSeverity,
 )
+from src.data.astra_explorer_data import (
+    aggregate as explorer_aggregate,
+    load as load_explorer_datasets,
+    records as explorer_records,
+    snapshot as explorer_snapshot,
+)
 from src.data.eda_helpers import group_rate_table
 from src.data.loaders import load_csv
 from src.network.models import GeoCoordinate
@@ -1012,3 +1018,100 @@ def auth_me(request: Request) -> AuthUserResponse:
         role=str(claims["role"]),
         token=None,
     )
+
+
+# -----------------------------------------------------------------------------
+# Data Explorer Feed Endpoints (powered by src.data.astra_explorer_data)
+# -----------------------------------------------------------------------------
+
+
+def _get_explorer_folder() -> Path:
+    custom = os.getenv("ASTRA_EXPLORER_DIR")
+    return Path(custom) if custom else (PROJECT_ROOT / "data" / "raw")
+
+
+@lru_cache(maxsize=4)
+def _load_explorer_cached(folder_str: str) -> dict[str, Any]:
+    return load_explorer_datasets(folder_str)
+
+
+def _get_explorer_datasets() -> dict[str, Any]:
+    return _load_explorer_cached(str(_get_explorer_folder()))
+
+
+@app.get("/api/explorer", tags=["Data Explorer"])
+def get_explorer_snapshot() -> dict[str, Any]:
+    """Return dataset profiles, telemetry, geography, and declared relationships."""
+    datasets = _get_explorer_datasets()
+    return explorer_snapshot(datasets)
+
+
+@app.get("/api/records", tags=["Data Explorer"])
+def get_explorer_records(
+    request: Request,
+    dataset: str = Query(..., description="Dataset ID (CSV stem)"),
+    page: int = Query(default=1, ge=1),
+    size: int = Query(default=25, ge=1, le=200),
+    sort: str | None = Query(default=None),
+    desc: str | None = Query(default=None),
+    search: str = Query(default=""),
+    start: str | None = Query(default=None),
+    end: str | None = Query(default=None),
+) -> dict[str, Any]:
+    """Return paginated, filtered, and sorted records for a dataset."""
+    datasets = _get_explorer_datasets()
+    if dataset not in datasets:
+        raise HTTPException(status_code=404, detail=f"Unknown dataset: {dataset}")
+    filters = {
+        k[2:]: v
+        for k, v in request.query_params.items()
+        if k.startswith("f.") and v != ""
+    }
+    return explorer_records(
+        datasets[dataset],
+        page=page,
+        size=size,
+        sort=sort,
+        descending=desc == "1",
+        filters=filters,
+        search=search,
+        start=start,
+        end=end,
+    )
+
+
+@app.get("/api/aggregate", tags=["Data Explorer"])
+def get_explorer_aggregate(
+    request: Request,
+    dataset: str = Query(..., description="Dataset ID (CSV stem)"),
+    dimension: str = Query(..., description="Grouping dimension column"),
+    measure: str | None = Query(default=None, description="Numeric measure column"),
+    agg: str = Query(default="count", description="Aggregation: count, sum, avg, min, max"),
+    limit: int = Query(default=20, ge=1, le=100),
+    search: str = Query(default=""),
+    start: str | None = Query(default=None),
+    end: str | None = Query(default=None),
+) -> dict[str, Any]:
+    """Aggregate a dataset by dimension and optional numeric measure."""
+    datasets = _get_explorer_datasets()
+    if dataset not in datasets:
+        raise HTTPException(status_code=404, detail=f"Unknown dataset: {dataset}")
+    filters = {
+        k[2:]: v
+        for k, v in request.query_params.items()
+        if k.startswith("f.") and v != ""
+    }
+    try:
+        return explorer_aggregate(
+            datasets[dataset],
+            dimension=dimension,
+            measure=measure,
+            how=agg,
+            limit=limit,
+            filters=filters,
+            search=search,
+            start=start,
+            end=end,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
