@@ -30,12 +30,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const isAuthRoute = pathname === "/login" || pathname === "/signup";
+  const isStandaloneRoute = isAuthRoute || pathname === "/";
 
   const [health, setHealth] = useState<HealthResponse | null>(null);
   const [user, setUser] = useState<AuthUser | null>(null);
 
   useEffect(() => {
-    if (isAuthRoute) return;
+    if (isStandaloneRoute) return;
     let active = true;
     api
       .health()
@@ -54,7 +55,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return () => {
       active = false;
     };
-  }, [isAuthRoute, pathname]);
+  }, [isStandaloneRoute, pathname]);
 
   const handleLogout = async () => {
     try {
@@ -69,7 +70,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     router.push("/login");
   };
 
-  if (isAuthRoute) {
+  if (isStandaloneRoute) {
     return <DrawerProvider>{children}</DrawerProvider>;
   }
 

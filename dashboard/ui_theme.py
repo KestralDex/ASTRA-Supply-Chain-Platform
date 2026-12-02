@@ -582,8 +582,8 @@ def render_floating_dash(active_page: str = "dashboard") -> None:
 
 
 def render_industrial_header(
-    title: str,
-    subtitle: str,
+    title: str = "ASTRA",
+    subtitle: str = "",
     eyebrow: str = "ASTRA",
     badge_text: str = "ADVISORY",
     badge_tone: str = "olive",
