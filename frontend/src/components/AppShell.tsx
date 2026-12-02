@@ -299,8 +299,11 @@ function WorkspaceShell({
           {user ? (
             <div className="flex items-center justify-between gap-2 px-1">
               <div className="flex min-w-0 items-center gap-2 text-xs text-slate-300">
-                <UserCircle2 className="h-4 w-4 shrink-0 text-slate-400" strokeWidth={1.5} />
-                <span className="truncate font-medium">{user.full_name}</span>
+                <UserCircle2 className="h-4 w-4 shrink-0 text-emerald-400" strokeWidth={1.5} />
+                <div className="min-w-0">
+                  <div className="truncate font-medium text-white">{user.full_name}</div>
+                  <div className="truncate text-[10px] text-slate-400">{user.organization}</div>
+                </div>
               </div>
               <button
                 type="button"
@@ -321,8 +324,8 @@ function WorkspaceShell({
                 <LogIn className="h-3.5 w-3.5" strokeWidth={1.5} />
                 <span>Sign in</span>
               </Link>
-              <span className="font-mono text-[10px] text-emerald-400">
-                Direct access
+              <span className="font-mono text-[10px] text-amber-400">
+                Auth required
               </span>
             </div>
           )}
@@ -354,40 +357,6 @@ function WorkspaceShell({
             </div>
 
             <div className="flex flex-wrap items-center gap-2.5">
-              {/* Shared Context Indicators */}
-              <div className="hidden md:flex items-center gap-2 rounded-lg border border-white/[0.07] bg-white/[0.03] px-2.5 py-1 text-[11px] text-slate-300">
-                <span className="text-slate-500">Feeds</span>
-                <span className="font-mono text-sky-300">{activeDatasets.length}</span>
-                <span className="text-slate-700">|</span>
-                <span className="text-slate-500">Runs</span>
-                <span className="font-mono text-slate-200">{scenarioHistory.length}</span>
-                <span className="text-slate-700">|</span>
-                <select
-                  aria-label="Context time range"
-                  value={workflowContext.timeRange}
-                  onChange={(e) =>
-                    updateWorkflowContext({
-                      timeRange: e.target.value as "7d" | "30d" | "90d" | "all",
-                    })
-                  }
-                  className="bg-transparent font-mono text-[11px] text-slate-200 focus:outline-none"
-                >
-                  <option value="7d" className="bg-[#040812]">7d</option>
-                  <option value="30d" className="bg-[#040812]">30d</option>
-                  <option value="90d" className="bg-[#040812]">90d</option>
-                  <option value="all" className="bg-[#040812]">All</option>
-                </select>
-              </div>
-
-              {stagedEntity && (
-                <Link
-                  href="/simulator"
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-amber-400/25 bg-amber-400/10 px-2.5 py-1 font-mono text-[11px] text-amber-300 hover:bg-amber-400/15"
-                >
-                  <span>Staged: {stagedEntity.id}</span>
-                </Link>
-              )}
-
               <button
                 type="button"
                 onClick={() => setPaletteOpen(true)}
@@ -466,10 +435,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const [health, setHealth] = useState<HealthResponse | null>(null);
   const [user, setUser] = useState<AuthUser | null>(null);
+  const [authChecked, setAuthChecked] = useState(false);
 
   useEffect(() => {
-    if (isStandaloneRoute) return;
+    if (isStandaloneRoute) {
+      setAuthChecked(true);
+      return;
+    }
     let active = true;
+    setAuthChecked(false);
     api
       .health()
       .then((res) => {
@@ -479,15 +453,22 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     api
       .me()
       .then((u) => {
-        if (active) setUser(u);
+        if (active) {
+          setUser(u);
+          setAuthChecked(true);
+        }
       })
       .catch(() => {
-        if (active) setUser(null);
+        if (active) {
+          setUser(null);
+          setAuthChecked(true);
+          router.replace(`/login?next=${encodeURIComponent(pathname)}`);
+        }
       });
     return () => {
       active = false;
     };
-  }, [isStandaloneRoute, pathname]);
+  }, [isStandaloneRoute, pathname, router]);
 
   const handleLogout = async () => {
     try {
@@ -496,6 +477,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       // ignore
     }
     if (typeof window !== "undefined") {
+      window.sessionStorage.removeItem("astra_token");
       window.localStorage.removeItem("astra_token");
     }
     setUser(null);
@@ -503,10 +485,44 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   };
 
   if (isStandaloneRoute) {
+    return <DrawerProvider>{children}</DrawerProvider>;
+  }
+
+  if (!authChecked || !user) {
     return (
-      <DrawerProvider>
-        <IntelligenceProvider>{children}</IntelligenceProvider>
-      </DrawerProvider>
+      <div className="flex min-h-screen items-center justify-center bg-[#02050A] px-6 text-slate-200">
+        <div className="w-full max-w-sm rounded-2xl border border-white/[0.08] bg-[#040812] p-6 text-center shadow-2xl">
+          <div className="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-xl border border-sky-400/30 bg-sky-400/10 font-mono text-sm font-bold text-sky-300">
+            A
+          </div>
+          <h2 className="text-sm font-semibold text-white">
+            {!authChecked
+              ? "Verifying operator session..."
+              : "Authentication required"}
+          </h2>
+          <p className="mt-1.5 text-xs text-slate-400">
+            {!authChecked
+              ? "Checking access to ASTRA workspace and risk models."
+              : "Redirecting to sign in so authenticated operators can access ASTRA."}
+          </p>
+          {authChecked && !user && (
+            <div className="mt-4 flex justify-center gap-2">
+              <Link
+                href={`/login?next=${encodeURIComponent(pathname)}`}
+                className="rounded-lg bg-white px-4 py-2 text-xs font-semibold text-slate-950 hover:bg-sky-100"
+              >
+                Sign In
+              </Link>
+              <Link
+                href="/signup"
+                className="rounded-lg border border-white/15 px-4 py-2 text-xs font-medium text-slate-200 hover:bg-white/[0.06]"
+              >
+                Sign Up
+              </Link>
+            </div>
+          )}
+        </div>
+      </div>
     );
   }
 

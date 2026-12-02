@@ -21,9 +21,18 @@ export default function LoginPage() {
     try {
       const user = await api.login({ email, password });
       if (user.token && typeof window !== "undefined") {
-        window.localStorage.setItem("astra_token", user.token);
+        window.sessionStorage.setItem("astra_token", user.token);
+        window.localStorage.removeItem("astra_token");
       }
-      router.push("/");
+      const nextParam =
+        typeof window !== "undefined"
+          ? new URLSearchParams(window.location.search).get("next")
+          : null;
+      const target =
+        nextParam && nextParam.startsWith("/") && !nextParam.startsWith("//")
+          ? nextParam
+          : "/command-center";
+      router.push(target);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Sign in failed.");
     } finally {
@@ -172,7 +181,7 @@ export default function LoginPage() {
               href="/"
               className="inline-flex items-center justify-center gap-1 font-medium text-astra-text hover:text-astra-ink"
             >
-              Continue to Demo Workspace <ArrowRight className="h-3.5 w-3.5" />
+              Back to Overview <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </div>
         </div>

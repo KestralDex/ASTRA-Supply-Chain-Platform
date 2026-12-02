@@ -1,12 +1,14 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Lock, RefreshCw, ShieldCheck } from "lucide-react";
+import { Database, Lock, RefreshCw, ShieldCheck } from "lucide-react";
 import {
   api,
   GovernanceComplianceResponse,
   GovernanceLedgerEntry,
+  HealthResponse,
 } from "@/lib/api";
+import { useIntelligenceLayer } from "@/lib/intelligence-store";
 import {
   Badge,
   Card,
@@ -18,20 +20,23 @@ import {
 } from "@/components/ui/primitives";
 
 export default function GovernancePage() {
+  const { catalog, activeDatasetIds, toggleDatasetActive } = useIntelligenceLayer();
   const [compliance, setCompliance] = useState<GovernanceComplianceResponse | null>(
     null
   );
   const [ledger, setLedger] = useState<GovernanceLedgerEntry[]>([]);
+  const [health, setHealth] = useState<HealthResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   const loadAll = () => {
     setLoading(true);
     setError(null);
-    Promise.all([api.governanceCompliance(), api.governanceLedger()])
-      .then(([compRes, ledgerRes]) => {
+    Promise.all([api.governanceCompliance(), api.governanceLedger(), api.health()])
+      .then(([compRes, ledgerRes, healthRes]) => {
         setCompliance(compRes);
         setLedger(ledgerRes.entries);
+        setHealth(healthRes);
       })
       .catch((err: Error) => setError(err.message))
       .finally(() => setLoading(false));
@@ -263,7 +268,7 @@ export default function GovernancePage() {
                 {(compliance?.nist_ai_rmf_mappings || []).map((m) => (
                   <div
                     key={m.function}
-                    className="rounded-lg border border-white/[0.08] bg-white/[0.05]/[0.04] p-2.5"
+                    className="rounded-lg border border-white/[0.08] bg-white/[0.04] p-2.5"
                   >
                     <div className="font-mono font-semibold text-astra-accent">
                       {m.function} ({m.control})
@@ -276,6 +281,60 @@ export default function GovernancePage() {
           </CardContent>
         </Card>
       </div>
+
+      {/* Workspace Settings, Dataset Access & API Connections */}
+      <Card>
+        <CardHeader className="flex flex-row items-center justify-between">
+          <div>
+            <CardTitle className="flex items-center gap-2">
+              <Database className="h-4 w-4 text-sky-400" />
+              Workspace Settings, Dataset Access &amp; API Connections
+            </CardTitle>
+            <p className="mt-0.5 text-xs text-slate-400">
+              Model version {mc?.model_version || health?.model_metadata?.model_version || "v1.0"} · API {health?.api_version || "1.0.0"} · Toggle active intelligence datasets
+            </p>
+          </div>
+          <Badge variant={health?.status === "healthy" ? "emerald" : "amber"}>
+            {health?.status === "healthy" ? "API HEALTHY" : "CHECKING"}
+          </Badge>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
+            {(catalog?.datasets || []).map((ds) => {
+              const isActive = activeDatasetIds.includes(ds.dataset_id);
+              const isAvailable = ds.availability === "ACTIVE";
+              return (
+                <div
+                  key={ds.dataset_id}
+                  className="flex items-center justify-between gap-3 rounded-xl border border-white/[0.08] bg-white/[0.03] px-3.5 py-3 text-xs"
+                >
+                  <div className="min-w-0">
+                    <div className="truncate font-medium text-white">{ds.name}</div>
+                    <div className="mt-0.5 truncate font-mono text-[10px] text-slate-400">
+                      {ds.provenance} · {ds.api_endpoint}
+                    </div>
+                  </div>
+                  {isAvailable ? (
+                    <button
+                      type="button"
+                      onClick={() => toggleDatasetActive(ds.dataset_id)}
+                      className={
+                        isActive
+                          ? "shrink-0 rounded-md border border-emerald-500/30 bg-emerald-500/15 px-2.5 py-1 font-mono text-[10px] text-emerald-300"
+                          : "shrink-0 rounded-md border border-white/[0.1] bg-black/30 px-2.5 py-1 font-mono text-[10px] text-slate-400 hover:text-white"
+                      }
+                    >
+                      {isActive ? "ENABLED" : "DISABLED"}
+                    </button>
+                  ) : (
+                    <Badge variant="red">OFFLINE</Badge>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </CardContent>
+      </Card>
     </div>
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import {
   Bar,
@@ -47,9 +48,21 @@ import {
   StatusBadge,
   TelemetryPanel,
 } from "@/components/astra/AstraPrimitives";
-import { DigitalTwinCanvas } from "@/components/astra/DigitalTwinCanvas";
 import { GeoNetworkMap } from "@/components/astra/GeoNetworkMap";
 import { useDetailDrawer } from "@/components/DrawerContext";
+
+const DigitalTwinCanvas = dynamic(
+  () =>
+    import("@/components/astra/DigitalTwinCanvas").then(
+      (m) => m.DigitalTwinCanvas
+    ),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="h-[480px] animate-pulse rounded-lg bg-slate-900/70" />
+    ),
+  }
+);
 
 type ViewMode = "TWIN" | "GEOSPATIAL";
 type ResultTab = "PROPAGATION" | "RECOVERY" | "COMPARE";
@@ -673,13 +686,6 @@ export default function ScenarioLabPage() {
           <PanelHeader
             title="Digital twin network"
             subtitle="Click a node or lane to inspect telemetry or trigger localized disruption"
-            badge={
-              simResult ? (
-                <StatusBadge tone={recoveryPreview ? "cyan" : "crimson"}>
-                  {recoveryPreview ? "Recovery preview" : "Cascade active"}
-                </StatusBadge>
-              ) : null
-            }
             actions={
               <div className="flex items-center gap-1 rounded-xl border border-white/[0.08] bg-black/40 p-1">
                 <button

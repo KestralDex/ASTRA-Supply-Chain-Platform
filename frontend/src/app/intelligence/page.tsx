@@ -87,7 +87,6 @@ export default function IntelligencePage() {
         <PanelHeader
           title="Detected network bottlenecks & hazard exposure"
           subtitle="Click any entity to stage directly into Scenario Lab for cascade simulation"
-          badge={<StatusBadge tone="cyan">Deterministic analysis</StatusBadge>}
         />
         <div className="divide-y divide-white/[0.06]">
           {(twin?.nodes || [])

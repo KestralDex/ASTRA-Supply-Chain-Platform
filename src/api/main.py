@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any
 
 import pandas as pd
-from fastapi import FastAPI, HTTPException, Query, Request, Response
+from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.metrics import accuracy_score, f1_score, precision_score, recall_score, roc_auc_score
@@ -24,6 +24,8 @@ from src.api.auth import (
     create_session_token,
     get_current_user_from_request,
     register_user,
+    require_authenticated_user,
+    revoke_request_session,
     set_session_cookie,
 )
 from src.api.schemas import (
@@ -59,6 +61,7 @@ from src.data.astra_explorer_data import (
     records as explorer_records,
     snapshot as explorer_snapshot,
 )
+from src.data.market_discovery import build_market_discovery_payload
 from src.data.eda_helpers import group_rate_table
 from src.data.loaders import load_csv
 from src.network.models import GeoCoordinate
@@ -108,6 +111,7 @@ app = FastAPI(
 app.add_middleware(
     CORSMiddleware,
     allow_origins=_parse_allowed_origins(),
+    allow_origin_regex=r"https?://(localhost|127\.0\.0\.1|\[::1\])(:\d+)?",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -329,7 +333,12 @@ def health_check() -> HealthResponse:
     )
 
 
-@app.post("/api/risk/predict", response_model=RiskPredictResponse, tags=["Risk Intelligence"])
+@app.post(
+    "/api/risk/predict",
+    response_model=RiskPredictResponse,
+    tags=["Risk Intelligence"],
+    dependencies=[Depends(require_authenticated_user)],
+)
 def risk_predict(payload: RiskPredictRequest) -> RiskPredictResponse:
     try:
         pipeline = _get_risk_pipeline()
@@ -357,7 +366,12 @@ def risk_predict(payload: RiskPredictRequest) -> RiskPredictResponse:
         raise HTTPException(status_code=500, detail="Risk prediction failed.") from exc
 
 
-@app.get("/api/eda/summary", response_model=EdaSummaryResponse, tags=["Data Explorer"])
+@app.get(
+    "/api/eda/summary",
+    response_model=EdaSummaryResponse,
+    tags=["Data Explorer"],
+    dependencies=[Depends(require_authenticated_user)],
+)
 def eda_summary(
     limit: int = Query(default=50, ge=5, le=200),
 ) -> EdaSummaryResponse:
@@ -462,7 +476,12 @@ def _safe_read_geojson_features(path: Path) -> list[dict[str, Any]]:
         return []
 
 
-@app.get("/api/intelligence/catalog", response_model=IntelligenceCatalogResponse, tags=["Data Explorer"])
+@app.get(
+    "/api/intelligence/catalog",
+    response_model=IntelligenceCatalogResponse,
+    tags=["Data Explorer"],
+    dependencies=[Depends(require_authenticated_user)],
+)
 def get_intelligence_catalog() -> IntelligenceCatalogResponse:
     """Expose unified dataset catalog, provenance, quality metrics, and local reference feeds."""
     raw_dir = PROJECT_ROOT / "data" / "raw"
@@ -750,7 +769,12 @@ def get_intelligence_catalog() -> IntelligenceCatalogResponse:
     )
 
 
-@app.get("/api/network/twin", response_model=NetworkTwinResponse, tags=["Digital Twin"])
+@app.get(
+    "/api/network/twin",
+    response_model=NetworkTwinResponse,
+    tags=["Digital Twin"],
+    dependencies=[Depends(require_authenticated_user)],
+)
 def get_network_twin() -> NetworkTwinResponse:
     twin = create_demo_supply_chain()
     metrics = asdict(twin.compute_network_metrics())
@@ -763,7 +787,12 @@ def get_network_twin() -> NetworkTwinResponse:
     )
 
 
-@app.post("/api/simulation/cascade", response_model=CascadeSimulationResponse, tags=["Scenario Lab"])
+@app.post(
+    "/api/simulation/cascade",
+    response_model=CascadeSimulationResponse,
+    tags=["Scenario Lab"],
+    dependencies=[Depends(require_authenticated_user)],
+)
 def run_cascade_simulation(req: CascadeSimulationRequest) -> CascadeSimulationResponse:
     twin = create_demo_supply_chain()
     all_nodes = {n.node_id: n for n in twin.get_all_nodes()}
@@ -868,7 +897,12 @@ def _read_ledger_entries() -> list[GovernanceLedgerEntry]:
     return list(reversed(entries))
 
 
-@app.post("/api/governance/approve", response_model=GovernanceLedgerEntry, tags=["Governance"])
+@app.post(
+    "/api/governance/approve",
+    response_model=GovernanceLedgerEntry,
+    tags=["Governance"],
+    dependencies=[Depends(require_authenticated_user)],
+)
 def stage_human_approval(req: GovernanceApproveRequest) -> GovernanceLedgerEntry:
     REVIEW_LOG_PATH.parent.mkdir(parents=True, exist_ok=True)
     entry = GovernanceLedgerEntry(
@@ -889,13 +923,23 @@ def stage_human_approval(req: GovernanceApproveRequest) -> GovernanceLedgerEntry
     return entry
 
 
-@app.get("/api/governance/ledger", response_model=GovernanceLedgerResponse, tags=["Governance"])
+@app.get(
+    "/api/governance/ledger",
+    response_model=GovernanceLedgerResponse,
+    tags=["Governance"],
+    dependencies=[Depends(require_authenticated_user)],
+)
 def get_governance_ledger() -> GovernanceLedgerResponse:
     entries = _read_ledger_entries()
     return GovernanceLedgerResponse(total_entries=len(entries), entries=entries)
 
 
-@app.get("/api/governance/compliance", response_model=GovernanceComplianceResponse, tags=["Governance"])
+@app.get(
+    "/api/governance/compliance",
+    response_model=GovernanceComplianceResponse,
+    tags=["Governance"],
+    dependencies=[Depends(require_authenticated_user)],
+)
 def get_governance_compliance() -> GovernanceComplianceResponse:
     model_card = _get_model_metadata()
 
@@ -1000,7 +1044,8 @@ def auth_login(payload: LoginRequest, response: Response) -> AuthUserResponse:
 
 
 @app.post("/api/auth/logout", tags=["Authentication"])
-def auth_logout(response: Response) -> dict[str, bool]:
+def auth_logout(request: Request, response: Response) -> dict[str, bool]:
+    revoke_request_session(request)
     clear_session_cookie(response)
     return {"ok": True}
 
@@ -1039,14 +1084,22 @@ def _get_explorer_datasets() -> dict[str, Any]:
     return _load_explorer_cached(str(_get_explorer_folder()))
 
 
-@app.get("/api/explorer", tags=["Data Explorer"])
+@app.get(
+    "/api/explorer",
+    tags=["Data Explorer"],
+    dependencies=[Depends(require_authenticated_user)],
+)
 def get_explorer_snapshot() -> dict[str, Any]:
     """Return dataset profiles, telemetry, geography, and declared relationships."""
     datasets = _get_explorer_datasets()
     return explorer_snapshot(datasets)
 
 
-@app.get("/api/records", tags=["Data Explorer"])
+@app.get(
+    "/api/records",
+    tags=["Data Explorer"],
+    dependencies=[Depends(require_authenticated_user)],
+)
 def get_explorer_records(
     request: Request,
     dataset: str = Query(..., description="Dataset ID (CSV stem)"),
@@ -1080,7 +1133,11 @@ def get_explorer_records(
     )
 
 
-@app.get("/api/aggregate", tags=["Data Explorer"])
+@app.get(
+    "/api/aggregate",
+    tags=["Data Explorer"],
+    dependencies=[Depends(require_authenticated_user)],
+)
 def get_explorer_aggregate(
     request: Request,
     dataset: str = Query(..., description="Dataset ID (CSV stem)"),
@@ -1115,3 +1172,34 @@ def get_explorer_aggregate(
         )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+# -----------------------------------------------------------------------------
+# Market Discovery Feed Endpoint (powered by src.data.market_discovery)
+# -----------------------------------------------------------------------------
+
+
+@app.get(
+    "/api/market-discovery",
+    tags=["Market Discovery"],
+    dependencies=[Depends(require_authenticated_user)],
+)
+def get_market_discovery(
+    q: str = Query(default="", description="Plain-language discovery query"),
+    layer: str = Query(default="ALL", description="Map layer filter"),
+    partner_type: str = Query(default="ALL", description="Business/partner category"),
+    mode: str = Query(default="ALL", description="Transport mode filter"),
+    origin: str = Query(default="", description="Logistics origin query"),
+    destination: str = Query(default="", description="Logistics destination query"),
+    product: str = Query(default="ALL", description="Product filter"),
+) -> dict[str, Any]:
+    """Return sourced market discovery map features, partners, corridors, and source status."""
+    return build_market_discovery_payload(
+        q=q,
+        layer=layer,
+        partner_type=partner_type,
+        mode=mode,
+        origin=origin,
+        destination=destination,
+        product=product,
+    )

@@ -40,9 +40,18 @@ export default function SignupPage() {
         password,
       });
       if (user.token && typeof window !== "undefined") {
-        window.localStorage.setItem("astra_token", user.token);
+        window.sessionStorage.setItem("astra_token", user.token);
+        window.localStorage.removeItem("astra_token");
       }
-      router.push("/");
+      const nextParam =
+        typeof window !== "undefined"
+          ? new URLSearchParams(window.location.search).get("next")
+          : null;
+      const target =
+        nextParam && nextParam.startsWith("/") && !nextParam.startsWith("//")
+          ? nextParam
+          : "/command-center";
+      router.push(target);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Account creation failed.");
     } finally {

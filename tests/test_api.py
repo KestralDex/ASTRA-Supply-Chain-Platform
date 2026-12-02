@@ -7,9 +7,23 @@ from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
+from src.api.auth import create_session_token
 from src.api.main import app
 
 client = TestClient(app)
+
+
+def _auth_headers() -> dict[str, str]:
+    token = create_session_token(
+        {
+            "user_id": "USR-TEST01",
+            "email": "test.operator@astra.io",
+            "full_name": "Test Operator",
+            "organization": "ASTRA Test Ops",
+            "role": "Operations Analyst",
+        }
+    )
+    return {"Authorization": f"Bearer {token}"}
 
 
 def test_health_endpoint():
@@ -21,6 +35,18 @@ def test_health_endpoint():
     assert data["dataset_available"] is True
     assert data["dataset_rows"] >= 100
     assert data["model_metadata"]["model_name"] == "astra_risk_random_forest"
+
+
+def test_protected_routes_require_authentication():
+    anon_client = TestClient(app)
+    assert anon_client.post("/api/risk/predict", json={}).status_code == 401
+    assert anon_client.get("/api/eda/summary").status_code == 401
+    assert anon_client.get("/api/intelligence/catalog").status_code == 401
+    assert anon_client.get("/api/network/twin").status_code == 401
+    assert anon_client.post("/api/simulation/cascade", json={}).status_code == 401
+    assert anon_client.get("/api/governance/ledger").status_code == 401
+    assert anon_client.get("/api/explorer").status_code == 401
+    assert anon_client.get("/api/market-discovery").status_code == 401
 
 
 def test_risk_predict_endpoint():
@@ -35,7 +61,7 @@ def test_risk_predict_endpoint():
         "Order Item Product Price": 180.0,
         "Order Item Discount Rate": 0.1,
     }
-    resp = client.post("/api/risk/predict", json=payload)
+    resp = client.post("/api/risk/predict", json=payload, headers=_auth_headers())
     assert resp.status_code == 200
     data = resp.json()
     assert 0.0 <= data["late_delivery_probability"] <= 1.0
@@ -46,7 +72,7 @@ def test_risk_predict_endpoint():
 
 
 def test_eda_summary_endpoint():
-    resp = client.get("/api/eda/summary?limit=10")
+    resp = client.get("/api/eda/summary?limit=10", headers=_auth_headers())
     assert resp.status_code == 200
     data = resp.json()
     assert data["total_rows"] >= 100
@@ -61,7 +87,7 @@ def test_eda_summary_endpoint():
 
 
 def test_network_twin_endpoint():
-    resp = client.get("/api/network/twin")
+    resp = client.get("/api/network/twin", headers=_auth_headers())
     assert resp.status_code == 200
     data = resp.json()
     assert len(data["nodes"]) == 12
@@ -82,7 +108,7 @@ def test_simulation_cascade_endpoint():
         "preferred_profile": "BALANCED",
         "max_depth": 5,
     }
-    resp = client.post("/api/simulation/cascade", json=payload)
+    resp = client.post("/api/simulation/cascade", json=payload, headers=_auth_headers())
     assert resp.status_code == 200
     data = resp.json()
     assert data["execution_performed"] is False
@@ -95,6 +121,7 @@ def test_simulation_cascade_endpoint():
 
 def test_governance_approve_and_ledger_endpoints(tmp_path: Path):
     temp_log = tmp_path / "human_reviews.jsonl"
+    headers = _auth_headers()
     with patch("src.api.main.REVIEW_LOG_PATH", temp_log):
         approve_payload = {
             "reviewer_id": "ops.director@astra.io",
@@ -106,14 +133,14 @@ def test_governance_approve_and_ledger_endpoints(tmp_path: Path):
             "risk_probability": 0.78,
             "notes": "Stage expedited rail detour for human dispatch.",
         }
-        post_resp = client.post("/api/governance/approve", json=approve_payload)
+        post_resp = client.post("/api/governance/approve", json=approve_payload, headers=headers)
         assert post_resp.status_code == 200
         entry = post_resp.json()
         assert entry["execution_performed"] is False
         assert entry["decision"] == "APPROVED"
         assert entry["reviewer_id"] == "ops.director@astra.io"
 
-        get_resp = client.get("/api/governance/ledger")
+        get_resp = client.get("/api/governance/ledger", headers=headers)
         assert get_resp.status_code == 200
         ledger = get_resp.json()
         assert ledger["total_entries"] == 1
@@ -121,7 +148,7 @@ def test_governance_approve_and_ledger_endpoints(tmp_path: Path):
 
 
 def test_governance_compliance_endpoint():
-    resp = client.get("/api/governance/compliance")
+    resp = client.get("/api/governance/compliance", headers=_auth_headers())
     assert resp.status_code == 200
     data = resp.json()
     assert data["model_card"]["model_name"] == "astra_risk_random_forest"
@@ -132,8 +159,12 @@ def test_governance_compliance_endpoint():
 
 def test_auth_signup_login_me_and_logout(tmp_path: Path):
     temp_users = tmp_path / "users.jsonl"
-    with patch("src.api.auth.USERS_STORE_PATH", temp_users):
-        signup_resp = client.post(
+    temp_revoked = tmp_path / "revoked_tokens.jsonl"
+    auth_client = TestClient(app)
+    with patch("src.api.auth.USERS_STORE_PATH", temp_users), patch(
+        "src.api.auth.REVOKED_TOKENS_PATH", temp_revoked
+    ):
+        signup_resp = auth_client.post(
             "/api/auth/signup",
             json={
                 "full_name": "Sakshi Operator",
@@ -143,6 +174,10 @@ def test_auth_signup_login_me_and_logout(tmp_path: Path):
             },
         )
         assert signup_resp.status_code == 200
+        # Session-only cookie must not set Max-Age
+        set_cookie = signup_resp.headers.get("set-cookie", "").lower()
+        assert "astra_session=" in set_cookie
+        assert "max-age=" not in set_cookie
         user_data = signup_resp.json()
         assert user_data["email"] == "sakshi@astra.io"
         assert user_data["token"]
@@ -153,14 +188,14 @@ def test_auth_signup_login_me_and_logout(tmp_path: Path):
         assert "password_hash" in raw_text
 
         # Login with wrong password fails
-        bad_login = client.post(
+        bad_login = auth_client.post(
             "/api/auth/login",
             json={"email": "sakshi@astra.io", "password": "WrongPassword1"},
         )
         assert bad_login.status_code == 401
 
         # Login with valid password succeeds
-        good_login = client.post(
+        good_login = auth_client.post(
             "/api/auth/login",
             json={"email": "sakshi@astra.io", "password": "AstraStrong9!"},
         )
@@ -168,17 +203,24 @@ def test_auth_signup_login_me_and_logout(tmp_path: Path):
         token = good_login.json()["token"]
 
         # /api/auth/me with Bearer token
-        me_resp = client.get("/api/auth/me", headers={"Authorization": f"Bearer {token}"})
+        me_resp = auth_client.get("/api/auth/me", headers={"Authorization": f"Bearer {token}"})
         assert me_resp.status_code == 200
         assert me_resp.json()["full_name"] == "Sakshi Operator"
 
-        # Logout
-        logout_resp = client.post("/api/auth/logout")
+        # Logout revokes the token server-side and clears the session cookie
+        logout_resp = auth_client.post(
+            "/api/auth/logout",
+            headers={"Authorization": f"Bearer {token}"},
+        )
         assert logout_resp.status_code == 200
+
+        # Reusing the revoked Bearer token must fail with 401
+        revoked_me = auth_client.get("/api/auth/me", headers={"Authorization": f"Bearer {token}"})
+        assert revoked_me.status_code == 401
 
 
 def test_intelligence_catalog() -> None:
-    resp = client.get("/api/intelligence/catalog")
+    resp = client.get("/api/intelligence/catalog", headers=_auth_headers())
     assert resp.status_code == 200
     body = resp.json()
     assert body["summary"]["total_datasets"] >= 8
@@ -200,7 +242,8 @@ def test_intelligence_catalog() -> None:
 
 
 def test_explorer_feed_endpoints() -> None:
-    snap_resp = client.get("/api/explorer")
+    headers = _auth_headers()
+    snap_resp = client.get("/api/explorer", headers=headers)
     assert snap_resp.status_code == 200
     snap = snap_resp.json()
     assert snap["telemetry"]["datasets"] >= 1
@@ -212,7 +255,7 @@ def test_explorer_feed_endpoints() -> None:
     # Sensitive columns like Customer Email / Password / Fname / Lname are redacted
     assert dataco["hidden_sensitive_columns"]
 
-    rec_resp = client.get("/api/records?dataset=DataCo_sample_100&page=1&size=10")
+    rec_resp = client.get("/api/records?dataset=DataCo_sample_100&page=1&size=10", headers=headers)
     assert rec_resp.status_code == 200
     rec = rec_resp.json()
     assert rec["total"] == dataco["record_count"]
@@ -220,8 +263,27 @@ def test_explorer_feed_endpoints() -> None:
     assert rec["rows"][0]["provenance"]["file"] == "DataCo_sample_100.csv"
 
     dim = dataco["dimensions"][0]
-    agg_resp = client.get(f"/api/aggregate?dataset=DataCo_sample_100&dimension={dim}&agg=count")
+    agg_resp = client.get(
+        f"/api/aggregate?dataset=DataCo_sample_100&dimension={dim}&agg=count",
+        headers=headers,
+    )
     assert agg_resp.status_code == 200
     agg = agg_resp.json()
     assert agg["status"] == "DERIVED"
     assert len(agg["series"]) >= 1
+
+
+def test_market_discovery_endpoint() -> None:
+    resp = client.get(
+        "/api/market-discovery?q=Find%20freight%20forwarders%20serving%20California",
+        headers=_auth_headers(),
+    )
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["intent"]["category"] == "Freight forwarders"
+    assert body["intent"]["destination"] == "California, US"
+    assert len(body["map_features"]) >= 1
+    assert len(body["partners"]) >= 1
+    assert len(body["external_sources"]) == 4
+    # Missing partner fields must stay null, never guessed
+    assert body["partners"][0]["address"] is None

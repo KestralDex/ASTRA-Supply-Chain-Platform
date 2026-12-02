@@ -506,6 +506,124 @@ export interface ExplorerAggregateResponse {
   }>;
 }
 
+export interface MarketMapFeature {
+  id: string;
+  name: string;
+  layer: string;
+  node_type: string;
+  lat: number;
+  lon: number;
+  country: string;
+  city: string;
+  region: string;
+  capacity_per_day: number | null;
+  dwell_days: number;
+  source: string;
+  verification: string;
+  origin_type: string;
+}
+
+export interface MarketMapRoute {
+  lane_id: string;
+  from_id: string;
+  to_id: string;
+  from_name: string;
+  to_name: string;
+  from_lat: number;
+  from_lon: number;
+  to_lat: number;
+  to_lon: number;
+  mode: string;
+  transit_time_days: number;
+  cost_per_unit_usd: number;
+  carbon_kg_per_unit: number;
+}
+
+export interface MarketDiscoveryResultItem {
+  id: string;
+  title: string;
+  badge: string;
+  subtitle: string;
+  detail: string;
+  score: number;
+  lat: number;
+  lon: number;
+  origin_type: string;
+}
+
+export interface MarketPartnerCard {
+  id: string;
+  legal_name: string;
+  category: string;
+  country: string;
+  city: string;
+  region: string;
+  address: string | null;
+  website: string | null;
+  public_contact: string | null;
+  registration_id: string | null;
+  services: string;
+  source: string;
+  last_checked: string;
+  stage_completed: number;
+  badge: string;
+}
+
+export interface MarketLogisticsOption {
+  id: string;
+  origin_region: string;
+  destination_region: string;
+  transport_mode: string;
+  standard_cost_per_unit_usd: number;
+  expedited_cost_per_unit_usd: number;
+  standard_transit_days: number;
+  expedited_transit_days: number;
+  co2e_kg_per_unit: number;
+  daily_capacity_units: number;
+  market_index: string;
+  effective_quarter: string;
+  note: string;
+}
+
+export interface MarketTradeIndicator {
+  indicator: string;
+  country_a: string;
+  country_b: string;
+  basis: string;
+  source: string;
+  connected: boolean;
+}
+
+export interface MarketSourceItem {
+  id: string;
+  name: string;
+  description: string;
+  status: string;
+  connected: boolean;
+}
+
+export interface MarketDiscoveryResponse {
+  generated_at: string;
+  query: string;
+  intent: {
+    category: string;
+    destination: string;
+    origin: string;
+    mode: string;
+    product: string;
+  };
+  external_connected_count: number;
+  local_active_count: number;
+  map_features: MarketMapFeature[];
+  map_routes: MarketMapRoute[];
+  results: MarketDiscoveryResultItem[];
+  partners: MarketPartnerCard[];
+  logistics_options: MarketLogisticsOption[];
+  trade_indicators: MarketTradeIndicator[];
+  external_sources: MarketSourceItem[];
+  local_sources: MarketSourceItem[];
+}
+
 export interface SignupPayload {
   full_name: string;
   email: string;
@@ -520,7 +638,7 @@ export interface LoginPayload {
 
 async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
   const token =
-    typeof window !== "undefined" ? window.localStorage.getItem("astra_token") : null;
+    typeof window !== "undefined" ? window.sessionStorage.getItem("astra_token") : null;
   const res = await fetch(`${API_BASE_URL}${path}`, {
     ...init,
     credentials: "include",
@@ -532,6 +650,15 @@ async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
     cache: "no-store",
   });
   if (!res.ok) {
+    if (
+      res.status === 401 &&
+      typeof window !== "undefined" &&
+      path !== "/api/auth/login" &&
+      path !== "/api/auth/signup"
+    ) {
+      window.sessionStorage.removeItem("astra_token");
+      window.localStorage.removeItem("astra_token");
+    }
     let detail = `Request failed (${res.status})`;
     try {
       const errBody = await res.json();
@@ -622,6 +749,28 @@ export const api = {
       }
     }
     return apiFetch<ExplorerAggregateResponse>(`/api/aggregate?${qs.toString()}`);
+  },
+  marketDiscovery: (params?: {
+    q?: string;
+    layer?: string;
+    partner_type?: string;
+    mode?: string;
+    origin?: string;
+    destination?: string;
+    product?: string;
+  }) => {
+    const qs = new URLSearchParams();
+    if (params?.q) qs.set("q", params.q);
+    if (params?.layer && params.layer !== "ALL") qs.set("layer", params.layer);
+    if (params?.partner_type && params.partner_type !== "ALL")
+      qs.set("partner_type", params.partner_type);
+    if (params?.mode && params.mode !== "ALL") qs.set("mode", params.mode);
+    if (params?.origin) qs.set("origin", params.origin);
+    if (params?.destination) qs.set("destination", params.destination);
+    if (params?.product && params.product !== "ALL")
+      qs.set("product", params.product);
+    const suffix = qs.toString() ? `?${qs.toString()}` : "";
+    return apiFetch<MarketDiscoveryResponse>(`/api/market-discovery${suffix}`);
   },
   networkTwin: () => apiFetch<NetworkTwinResponse>("/api/network/twin"),
   simulateCascade: (payload: CascadeSimulationRequest) =>

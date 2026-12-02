@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { api, AuthUser } from "@/lib/api";
 import {
   Activity,
   ArrowRight,
@@ -125,6 +126,22 @@ const SCENARIOS: Scenario[] = [
 export default function LandingPage() {
   const [scenario, setScenario] = useState<Scenario>(SCENARIOS[0]);
   const [hoveredNode, setHoveredNode] = useState<TelemetryNode | null>(null);
+  const [authUser, setAuthUser] = useState<AuthUser | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    api
+      .me()
+      .then((u) => {
+        if (active) setAuthUser(u);
+      })
+      .catch(() => {
+        if (active) setAuthUser(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const epicenter = useMemo(
     () => GLOBAL_NODES.find((n) => n.id === scenario.epicenterId) ?? null,
@@ -214,47 +231,40 @@ export default function LandingPage() {
             </div>
           </Link>
 
-          {/* Direct Product Navigation (No Login Wall) */}
-          <nav className="hidden lg:flex items-center gap-1 rounded-full border border-white/[0.08] bg-white/[0.03] p-1">
-            <Link
-              href="/command-center"
-              className="rounded-full px-4 py-1.5 text-xs font-medium text-slate-300 transition-colors hover:bg-white/[0.08] hover:text-white"
-            >
-              Command Center
-            </Link>
-            <Link
-              href="/simulator"
-              className="rounded-full px-4 py-1.5 text-xs font-medium text-slate-300 transition-colors hover:bg-white/[0.08] hover:text-white"
-            >
-              Scenario Lab
-            </Link>
-            <Link
-              href="/explorer"
-              className="rounded-full px-4 py-1.5 text-xs font-medium text-slate-300 transition-colors hover:bg-white/[0.08] hover:text-white"
-            >
-              Data Explorer
-            </Link>
-            <Link
-              href="/governance"
-              className="rounded-full px-4 py-1.5 text-xs font-medium text-slate-300 transition-colors hover:bg-white/[0.08] hover:text-white"
-            >
-              Governance
-            </Link>
-          </nav>
-
-          {/* Right Status + Direct Entry */}
+          {/* Auth-Gated Entry (Sign In / Sign Up or Enter Cockpit when signed in) */}
           <div className="flex items-center gap-3">
-            <div className="hidden md:flex items-center gap-2 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-3 py-1.5 text-[11px] font-medium text-emerald-300">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-              <span>Direct Access</span>
-            </div>
-            <Link
-              href="/command-center"
-              className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-semibold text-slate-950 transition-all hover:bg-sky-100 active:scale-[0.98]"
-            >
-              <span>Open Cockpit</span>
-              <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
+            {authUser ? (
+              <>
+                <div className="hidden md:flex items-center gap-2 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-3 py-1.5 text-[11px] font-medium text-emerald-300">
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                  <span>{authUser.full_name}</span>
+                </div>
+                <Link
+                  href="/command-center"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-semibold text-slate-950 transition-all hover:bg-sky-100 active:scale-[0.98]"
+                >
+                  <span>Open Cockpit</span>
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+              </>
+            ) : (
+              <>
+                <Link
+                  href="/login"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.04] px-4 py-2 text-xs font-medium text-slate-200 transition-colors hover:bg-white/[0.1] hover:text-white"
+                >
+                  <Lock className="h-3.5 w-3.5 text-sky-400" />
+                  <span>Sign In</span>
+                </Link>
+                <Link
+                  href="/signup"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-semibold text-slate-950 transition-all hover:bg-sky-100 active:scale-[0.98]"
+                >
+                  <span>Sign Up</span>
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+              </>
+            )}
           </div>
         </div>
       </header>
@@ -271,27 +281,49 @@ export default function LandingPage() {
 
               <p className="max-w-2xl text-base font-normal text-slate-300/90 leading-relaxed sm:text-xl">
                 ASTRA unifies pre-dispatch machine learning, an interactive multimodal Digital Twin,
-                and HiGHS MILP recovery optimization in one human-governed workspace—unlocked
-                for immediate access without sign-in.
+                and HiGHS MILP recovery optimization in one human-governed workspace—secured
+                for authenticated operators and analysts.
               </p>
 
               {/* Commanding Primary CTA (Tip #20) */}
               <div className="flex flex-wrap items-center gap-4 pt-2">
-                <Link
-                  href="/command-center"
-                  className="group inline-flex items-center gap-3 rounded-xl bg-white px-9 py-4.5 text-base font-semibold text-slate-950 shadow-[0_0_40px_-10px_rgba(255,255,255,0.35)] transition-all duration-200 hover:bg-sky-50 hover:scale-[1.02] active:scale-[0.98]"
-                >
-                  <span>Launch Command Center</span>
-                  <ArrowRight className="h-5 w-5 transition-transform duration-200 group-hover:translate-x-1" />
-                </Link>
+                {authUser ? (
+                  <>
+                    <Link
+                      href="/command-center"
+                      className="group inline-flex items-center gap-3 rounded-xl bg-white px-9 py-4.5 text-base font-semibold text-slate-950 shadow-[0_0_40px_-10px_rgba(255,255,255,0.35)] transition-all duration-200 hover:bg-sky-50 hover:scale-[1.02] active:scale-[0.98]"
+                    >
+                      <span>Launch Command Center</span>
+                      <ArrowRight className="h-5 w-5 transition-transform duration-200 group-hover:translate-x-1" />
+                    </Link>
 
-                <Link
-                  href="/simulator"
-                  className="inline-flex items-center gap-2.5 rounded-xl border border-white/15 bg-white/[0.06] px-8 py-4.5 text-base font-medium text-white backdrop-blur-md transition-all duration-200 hover:border-white/30 hover:bg-white/[0.1] active:scale-[0.98]"
-                >
-                  <GitBranch className="h-5 w-5 text-sky-400" />
-                  <span>Open Scenario Lab</span>
-                </Link>
+                    <Link
+                      href="/simulator"
+                      className="inline-flex items-center gap-2.5 rounded-xl border border-white/15 bg-white/[0.06] px-8 py-4.5 text-base font-medium text-white backdrop-blur-md transition-all duration-200 hover:border-white/30 hover:bg-white/[0.1] active:scale-[0.98]"
+                    >
+                      <GitBranch className="h-5 w-5 text-sky-400" />
+                      <span>Open Scenario Lab</span>
+                    </Link>
+                  </>
+                ) : (
+                  <>
+                    <Link
+                      href="/login?next=/command-center"
+                      className="group inline-flex items-center gap-3 rounded-xl bg-white px-9 py-4.5 text-base font-semibold text-slate-950 shadow-[0_0_40px_-10px_rgba(255,255,255,0.35)] transition-all duration-200 hover:bg-sky-50 hover:scale-[1.02] active:scale-[0.98]"
+                    >
+                      <Lock className="h-4 w-4 text-slate-700" />
+                      <span>Sign in to Workspace</span>
+                      <ArrowRight className="h-5 w-5 transition-transform duration-200 group-hover:translate-x-1" />
+                    </Link>
+
+                    <Link
+                      href="/signup"
+                      className="inline-flex items-center gap-2.5 rounded-xl border border-white/15 bg-white/[0.06] px-8 py-4.5 text-base font-medium text-white backdrop-blur-md transition-all duration-200 hover:border-white/30 hover:bg-white/[0.1] active:scale-[0.98]"
+                    >
+                      <span>Create Operator Account</span>
+                    </Link>
+                  </>
+                )}
               </div>
             </div>
 
@@ -577,8 +609,8 @@ export default function LandingPage() {
               Four connected intelligence engines
             </h2>
             <p className="mt-2 text-base text-slate-400 leading-relaxed">
-              Every prediction and recovery plan is auditable, leakage-free, and directly
-              accessible without a login wall.
+              Every prediction and recovery plan is auditable, leakage-free, and gated
+              behind authenticated operator access.
             </p>
           </div>
 
