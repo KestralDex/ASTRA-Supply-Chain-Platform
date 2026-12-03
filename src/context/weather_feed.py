@@ -59,8 +59,17 @@ def haversine_distance_km(coord1: GeoCoordinate, coord2: GeoCoordinate) -> float
     return r_earth * c
 
 
+def _point_on_segment(px: float, py: float, x1: float, y1: float, x2: float, y2: float, eps: float = 1e-9) -> bool:
+    """Return True if point (px, py) lies on the closed line segment [(x1, y1), (x2, y2)]."""
+    cross = (px - x1) * (y2 - y1) - (py - y1) * (x2 - x1)
+    if abs(cross) > eps:
+        return False
+    dot = (px - x1) * (px - x2) + (py - y1) * (py - y2)
+    return dot <= eps
+
+
 def point_in_polygon(point: GeoCoordinate, polygon_coords: list[list[float]]) -> bool:
-    """Ray-casting algorithm to determine if a point (lon, lat) is inside a 2D polygon."""
+    """Ray-casting + explicit boundary check to determine if (lon, lat) is inside/on a 2D polygon."""
     x, y = point.lon, point.lat
     inside = False
     n = len(polygon_coords)
@@ -70,16 +79,32 @@ def point_in_polygon(point: GeoCoordinate, polygon_coords: list[list[float]]) ->
     p1x, p1y = polygon_coords[0]
     for i in range(1, n + 1):
         p2x, p2y = polygon_coords[i % n]
+        if _point_on_segment(x, y, p1x, p1y, p2x, p2y):
+            return True
         if y > min(p1y, p2y):
             if y <= max(p1y, p2y):
                 if x <= max(p1x, p2x):
                     if p1y != p2y:
                         xinters = (y - p1y) * (p2x - p1x) / (p2y - p1y) + p1x
+                    else:
+                        xinters = p1x
                     if p1x == p2x or x <= xinters:
                         inside = not inside
         p1x, p1y = p2x, p2y
 
     return inside
+
+
+@dataclass(frozen=True)
+class GeofenceMatch:
+    """Detailed HALO spatial geofence match for a network node."""
+
+    hazard_id: str
+    node_id: str
+    node_name: str
+    distance_km: float
+    rule_used: str
+    fixture_label: str = "SAMPLE_GEOJSON_FIXTURE"
 
 
 class WeatherHazardAdapter:
@@ -125,28 +150,60 @@ class WeatherHazardAdapter:
             logger.error("Failed to parse hazard alerts (%s)", exc)
             return []
 
-    def geofence_nodes(
+    def geofence_nodes_detailed(
         self,
         alert: HazardAlert,
         twin: SupplyChainTwin,
-    ) -> list[SupplyChainNode]:
-        """Identify Digital Twin nodes situated within the alert's hazard footprint."""
+    ) -> list[GeofenceMatch]:
+        """Identify Digital Twin nodes inside a hazard footprint with distance, rule, and fixture provenance."""
         all_nodes = twin.get_all_nodes()
-        impacted: list[SupplyChainNode] = []
+        matches: list[GeofenceMatch] = []
 
         if alert.geometry_type == "Polygon":
             polygon = alert.coordinates[0] if alert.coordinates else []
             for node in all_nodes:
+                if not polygon:
+                    continue
+                is_boundary = any(
+                    _point_on_segment(
+                        node.coordinates.lon,
+                        node.coordinates.lat,
+                        polygon[i][0],
+                        polygon[i][1],
+                        polygon[(i + 1) % len(polygon)][0],
+                        polygon[(i + 1) % len(polygon)][1],
+                    )
+                    for i in range(len(polygon))
+                )
                 if point_in_polygon(node.coordinates, polygon):
-                    impacted.append(node)
+                    matches.append(
+                        GeofenceMatch(
+                            hazard_id=alert.alert_id,
+                            node_id=node.node_id,
+                            node_name=node.name,
+                            distance_km=0.0,
+                            rule_used="POLYGON_BOUNDARY" if is_boundary else "POINT_IN_POLYGON",
+                            fixture_label="SAMPLE_GEOJSON_FIXTURE",
+                        )
+                    )
                 else:
-                    # Also check buffer zone around polygon vertices
-                    for vertex in polygon:
-                        v_coord = GeoCoordinate(lat=vertex[1], lon=vertex[0])
-                        if haversine_distance_km(node.coordinates, v_coord) <= (alert.radius_km * 0.25):
-                            if node not in impacted:
-                                impacted.append(node)
-                            break
+                    min_vertex_dist = min(
+                        haversine_distance_km(
+                            node.coordinates, GeoCoordinate(lat=v[1], lon=v[0])
+                        )
+                        for v in polygon
+                    )
+                    if min_vertex_dist <= (alert.radius_km * 0.25):
+                        matches.append(
+                            GeofenceMatch(
+                                hazard_id=alert.alert_id,
+                                node_id=node.node_id,
+                                node_name=node.name,
+                                distance_km=round(min_vertex_dist, 2),
+                                rule_used="POLYGON_VERTEX_BUFFER",
+                                fixture_label="SAMPLE_GEOJSON_FIXTURE",
+                            )
+                        )
 
         elif alert.geometry_type == "Point":
             center_lon, center_lat = alert.coordinates[0], alert.coordinates[1]
@@ -154,9 +211,27 @@ class WeatherHazardAdapter:
             for node in all_nodes:
                 dist = haversine_distance_km(node.coordinates, center_coord)
                 if dist <= alert.radius_km:
-                    impacted.append(node)
+                    matches.append(
+                        GeofenceMatch(
+                            hazard_id=alert.alert_id,
+                            node_id=node.node_id,
+                            node_name=node.name,
+                            distance_km=round(dist, 2),
+                            rule_used="HAVERSINE_RADIUS",
+                            fixture_label="SAMPLE_GEOJSON_FIXTURE",
+                        )
+                    )
 
-        return impacted
+        return matches
+
+    def geofence_nodes(
+        self,
+        alert: HazardAlert,
+        twin: SupplyChainTwin,
+    ) -> list[SupplyChainNode]:
+        """Identify Digital Twin nodes situated within the alert's hazard footprint."""
+        matched_ids = {m.node_id for m in self.geofence_nodes_detailed(alert, twin)}
+        return [n for n in twin.get_all_nodes() if n.node_id in matched_ids]
 
     def create_disruption_event(
         self,

@@ -1,0 +1,19 @@
+{
+  "title": "DataCo Supply Chain Orders (Full Historical Dataset)",
+  "description": "Full historical DataCo Global Supply Chain dataset (180,519 order-item records, 2015-2018). Not live merchant data.",
+  "category": "Orders",
+  "origin": "DEMONSTRATION",
+  "status": "DERIVED",
+  "source": "DataCo Global Supply Chain Dataset (Kaggle)",
+  "licence": "CC BY 4.0 (Historical Demo)",
+  "version": "1.0-full-180519",
+  "collected_at": "2018-01-31T23:38:00Z",
+  "last_updated": "2026-12-03T06:36:00Z",
+  "tenant": "ASTRA Demo",
+  "validated": true,
+  "date_column": "order date (DateOrders)",
+  "transformations": [
+    "Full 180,519-row historical dataset ingested from Kaggle",
+    "Sensitive customer fields redacted on read"
+  ]
+}

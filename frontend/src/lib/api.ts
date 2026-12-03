@@ -40,6 +40,9 @@ export interface RiskPredictPayload {
   "Order Item Quantity": number;
   "Order Item Product Price": number;
   "Order Item Discount Rate": number;
+  order_hour?: number;
+  order_dayofweek?: number;
+  "Order Region"?: string;
 }
 
 export interface FeatureExplanation {
@@ -146,6 +149,8 @@ export interface TwinShipment {
 
 export interface NetworkTwinResponse {
   name: string;
+  graph_id?: string;
+  graph_used?: string;
   metrics: {
     total_nodes: number;
     total_lanes: number;
@@ -417,6 +422,8 @@ export interface ExplorerDatasetProfile {
   title: string;
   description: string | null;
   category: string;
+  entity_type?: string;
+  priority?: number;
   origin: "MERCHANT" | "EXTERNAL" | "DEMONSTRATION" | "UNCLASSIFIED";
   status: string;
   record_count: number;
@@ -431,6 +438,7 @@ export interface ExplorerDatasetProfile {
   };
   provenance: {
     source: string | null;
+    source_url?: string | null;
     file: string;
     version: string | null;
     collected_at: string | null;
@@ -440,6 +448,31 @@ export interface ExplorerDatasetProfile {
     transformations: string[];
   };
   scenario_lab_ready: boolean;
+}
+
+export interface ExplorerUploadResponse {
+  sync_id: string;
+  dataset_id: string;
+  entity_type: string;
+  rows_received: number;
+  rows_inserted: number;
+  rows_deduplicated: number;
+  profile: ExplorerDatasetProfile;
+}
+
+export interface ExplorerSyncLog {
+  sync_id: string;
+  tenant_id: string;
+  dataset_id: string;
+  source: string;
+  status: "SUCCESS" | "PARTIAL" | "FAILED";
+  rows_received: number;
+  rows_inserted: number;
+  rows_deduplicated: number;
+  rows_rejected: number;
+  started_at: string;
+  finished_at: string;
+  error_detail: string | null;
 }
 
 export interface ExplorerGeoFeature {
@@ -491,6 +524,13 @@ export interface ExplorerRecordsResponse {
       file: string;
       line: number;
       origin: string;
+      record_id?: string;
+      source?: string;
+      source_url?: string | null;
+      collected_at?: string;
+      observed_at?: string | null;
+      licence?: string;
+      verification_status?: string;
     };
   }>;
 }
@@ -658,6 +698,9 @@ async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
     ) {
       window.sessionStorage.removeItem("astra_token");
       window.localStorage.removeItem("astra_token");
+      if (path !== "/api/auth/me") {
+        window.dispatchEvent(new Event("astra:unauthorized"));
+      }
     }
     let detail = `Request failed (${res.status})`;
     try {
@@ -696,6 +739,45 @@ export const api = {
   edaSummary: (limit = 50) => apiFetch<EdaSummaryResponse>(`/api/eda/summary?limit=${limit}`),
   intelligenceCatalog: () => apiFetch<IntelligenceCatalogResponse>("/api/intelligence/catalog"),
   explorerSnapshot: () => apiFetch<ExplorerSnapshotResponse>("/api/explorer"),
+  explorerSyncLogs: () =>
+    apiFetch<{ tenant_id: string; logs: ExplorerSyncLog[] }>("/api/explorer/sync-logs"),
+  uploadExplorerCsv: async (payload: {
+    file: File;
+    title?: string;
+    entity_type?: string;
+    source?: string;
+    licence?: string;
+  }): Promise<ExplorerUploadResponse> => {
+    const token =
+      typeof window !== "undefined" ? window.sessionStorage.getItem("astra_token") : null;
+    const form = new FormData();
+    form.append("file", payload.file);
+    if (payload.title) form.append("title", payload.title);
+    if (payload.entity_type && payload.entity_type !== "auto") {
+      form.append("entity_type", payload.entity_type);
+    }
+    if (payload.source) form.append("source", payload.source);
+    if (payload.licence) form.append("licence", payload.licence);
+
+    const res = await fetch(`${API_BASE_URL}/api/explorer/upload`, {
+      method: "POST",
+      credentials: "include",
+      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+      body: form,
+      cache: "no-store",
+    });
+    if (!res.ok) {
+      let detail = `Upload failed (${res.status})`;
+      try {
+        const errBody = await res.json();
+        if (errBody?.detail) detail = String(errBody.detail);
+      } catch {
+        // ignore json parse error
+      }
+      throw new Error(detail);
+    }
+    return res.json() as Promise<ExplorerUploadResponse>;
+  },
   explorerRecords: (params: {
     dataset: string;
     page?: number;
@@ -772,12 +854,49 @@ export const api = {
     const suffix = qs.toString() ? `?${qs.toString()}` : "";
     return apiFetch<MarketDiscoveryResponse>(`/api/market-discovery${suffix}`);
   },
-  networkTwin: () => apiFetch<NetworkTwinResponse>("/api/network/twin"),
+  networkTwin: (graph: "demo_12" | "enterprise_21" = "demo_12") =>
+    apiFetch<NetworkTwinResponse>(`/api/network/twin?graph=${encodeURIComponent(graph)}`),
   simulateCascade: (payload: CascadeSimulationRequest) =>
     apiFetch<CascadeSimulationResponse>("/api/simulation/cascade", {
       method: "POST",
       body: JSON.stringify(payload),
     }),
+  predictDuration: (payload: RiskPredictPayload) =>
+    apiFetch<DurationPredictResponse>("/api/duration/predict", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  forecastDemand: (params?: { category?: string; market?: string }) => {
+    const qs = new URLSearchParams();
+    if (params?.category) qs.set("category", params.category);
+    if (params?.market) qs.set("market", params.market);
+    const suffix = qs.toString() ? `?${qs.toString()}` : "";
+    return apiFetch<DemandForecastResponse>(`/api/forecast/demand${suffix}`);
+  },
+  scoreFraud: (payload: FraudScorePayload) =>
+    apiFetch<FraudScoreResponse>("/api/fraud/score", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  routeNetwork: (payload: LatticeRoutePayload) =>
+    apiFetch<LatticeRouteResponse>("/api/network/route", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  geofenceHazards: (graph: "demo_12" | "enterprise_21" = "demo_12") =>
+    apiFetch<HaloGeofenceResponse>(`/api/hazards/geofence?graph=${encodeURIComponent(graph)}`),
+  scoreAuralis: (payload: AuralisScorePayload) =>
+    apiFetch<AuralisScoreResponse>("/api/simulation/auralis", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  calculateCarbon: (payload: VerdantCarbonPayload) =>
+    apiFetch<VerdantCarbonResponse>("/api/carbon/calculate", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  intelligenceModels: () =>
+    apiFetch<IntelligenceModelsSummaryResponse>("/api/intelligence/models"),
   approveGovernance: (payload: GovernanceApprovePayload) =>
     apiFetch<GovernanceLedgerEntry>("/api/governance/approve", {
       method: "POST",
@@ -787,3 +906,211 @@ export const api = {
     apiFetch<{ total_entries: number; entries: GovernanceLedgerEntry[] }>("/api/governance/ledger"),
   governanceCompliance: () => apiFetch<GovernanceComplianceResponse>("/api/governance/compliance"),
 };
+
+export interface DurationPredictResponse {
+  predicted_days: number;
+  p10_days: number;
+  p50_days: number;
+  p90_days: number;
+  scheduled_days_reference: number;
+  mode_median_baseline_days: number;
+  expected_delay_vs_scheduled_days: number;
+  model_version: string;
+  data_classification: string;
+  notice: string;
+}
+
+export interface DemandForecastPoint {
+  horizon_week?: number;
+  week_start: string;
+  quantity?: number;
+  p10?: number;
+  p50?: number;
+  p90?: number;
+}
+
+export interface DemandForecastResponse {
+  series_id: string;
+  category: string;
+  market: string;
+  selected_model: string;
+  is_baseline: boolean;
+  model_version: string;
+  last_observed_date: string;
+  raw_data_end_date: string;
+  historical_demonstration: true;
+  data_classification: string;
+  label: string;
+  backtest_metrics: {
+    wape?: number | null;
+    mase?: number | null;
+    mae?: number | null;
+    bias?: number | null;
+    interval_coverage_80?: number | null;
+  };
+  history: Array<{ week_start: string; quantity: number }>;
+  forecast: Array<{
+    horizon_week: number;
+    week_start: string;
+    p10: number;
+    p50: number;
+    p90: number;
+  }>;
+  available_series: Array<{
+    series_id: string;
+    category: string;
+    market: string;
+    selected_model: string;
+    is_baseline: boolean;
+    wape?: number | null;
+    mase?: number | null;
+  }>;
+}
+
+export interface FraudScorePayload extends RiskPredictPayload {
+  order_total_qty?: number;
+  order_item_lines?: number;
+  order_gross_amount?: number;
+  order_net_amount?: number;
+}
+
+export interface FraudScoreResponse {
+  fraud_probability: number;
+  review_flag: boolean;
+  review_action: "HUMAN_REVIEW_RECOMMENDED" | "NO_REVIEW_FLAG";
+  auto_rejected: false;
+  reasons: string[];
+  dataset_artifact_note: string;
+  model_version: string;
+  data_classification: string;
+}
+
+export interface LatticeRoutePayload {
+  graph_id?: "demo_12" | "enterprise_21";
+  origin_node_id: string;
+  destination_node_id: string;
+  weight_by?: "transit_time_days" | "cost_per_unit_usd" | "carbon_kg_per_unit";
+  excluded_nodes?: string[];
+  excluded_lanes?: string[];
+}
+
+export interface LatticeRouteResponse {
+  graph_id: string;
+  graph_used: string;
+  origin_node_id: string;
+  destination_node_id: string;
+  weight_by: string;
+  reachable: boolean;
+  node_path: string[];
+  lane_path: string[];
+  total_weight: number | null;
+  upstream_dependencies_dest: string[];
+  downstream_reach_origin: string[];
+  data_label: "SYNTHETIC_DEMO";
+}
+
+export interface HaloGeofenceResponse {
+  graph_id: string;
+  graph_used: string;
+  data_label: "SYNTHETIC_DEMO";
+  alerts: Array<{
+    alert_id: string;
+    event_type: string;
+    severity: string;
+    headline: string;
+    geometry_type: string;
+    delay_hours: number;
+    radius_km: number;
+  }>;
+  matches: Array<{
+    hazard_id: string;
+    node_id: string;
+    node_name: string;
+    distance_km: number;
+    rule_used: string;
+    fixture_label: string;
+  }>;
+}
+
+export interface AuralisScorePayload {
+  graph_id?: "demo_12" | "enterprise_21";
+  hazard_id?: string | null;
+  fallback_node_id?: string | null;
+  preferred_profile?: string;
+}
+
+export interface AuralisScoreResponse {
+  service_name: string;
+  generated_at_utc: string;
+  data_label: "SYNTHETIC_DEMO";
+  graph_used: string;
+  graph_id: string;
+  accuracy_reported: false;
+  inputs_used: Record<string, unknown>;
+  rule_path: string[];
+  assumptions: string[];
+  ranked_nodes: Array<{
+    node_id: string;
+    node_name: string;
+    node_type: string;
+    tier_level: number;
+    directly_geofenced: boolean;
+    accumulated_delay_days: number;
+    doi_days: number | null;
+    shortage_cost_usd: number;
+    exposure_score: number;
+    propagation_path: string[];
+  }>;
+  ranked_lanes: Array<{
+    lane_id: string;
+    origin_node_id: string;
+    destination_node_id: string;
+    mode: string;
+    transit_time_days: number;
+    congestion_factor: number;
+    exposure_score: number;
+  }>;
+  ranked_shipments: Array<{
+    shipment_id: string;
+    order_id: string;
+    item_category: string;
+    accumulated_delay_days: number;
+    delay_exposure_usd: number;
+    predicted_delay_prob: number;
+    probability_provenance: Record<string, unknown>;
+    expected_loss_usd: number;
+  }>;
+  financial_exposure: Record<string, number>;
+  helm_recovery: Record<string, unknown>;
+  execution_performed: false;
+}
+
+export interface VerdantCarbonPayload {
+  transport_mode: string;
+  distance_km: number;
+  quantity_units?: number;
+  weight_tonnes?: number | null;
+  sub_mode?: string | null;
+}
+
+export interface VerdantCarbonResponse {
+  transport_mode: string;
+  sub_mode: string;
+  fuel_or_propulsion: string;
+  co2e_g_per_tonne_km: number;
+  co2e_kg_per_unit_1000km: number;
+  distance_km: number;
+  quantity_units: number;
+  weight_tonnes: number | null;
+  calculation_basis: string;
+  result_kg_co2e: number;
+  unit: string;
+  source: string;
+  standard: string;
+}
+
+export interface IntelligenceModelsSummaryResponse {
+  generated_at_utc: string;
+  historical_data_notice: string;
+  models: Record<string, any>;
+}

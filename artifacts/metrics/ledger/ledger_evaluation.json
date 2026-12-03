@@ -1,0 +1,106 @@
+{
+  "model_name": "astra_ledger_loss_risk",
+  "model_version": "v1.0-ledger-eval",
+  "created_at_utc": "2026-12-03T01:37:11.273417+00:00",
+  "data_classification": "HISTORICAL_DEMONSTRATION_NOT_MERCHANT_DATA",
+  "notice": "Historical demonstration data (DataCo Global Supply Chain 2015-2018), not live merchant data.",
+  "dataset_path": "data/raw/DataCoSupplyChainDataset.csv",
+  "dataset_sha256": "994b3c8d24049cc46bf20e8161fedece9a9b95376cc0dc929921d76cf6b9bc0d",
+  "target": "sum(Order Profit Per Order) < 0 per Order Id",
+  "shipped": false,
+  "verdict": "NO_SIGNAL_BEYOND_BASELINE_DO_NOT_SHIP",
+  "verdict_note": "Order-time features show negligible or insufficient lift over overall/category loss-rate baselines (DataCo order profit noise is largely independent of order-time fields). Model is NOT shipped per policy.",
+  "features_evaluated": [
+    "Type",
+    "Shipping Mode",
+    "Market",
+    "Order Region",
+    "Customer Segment",
+    "primary_category",
+    "primary_department",
+    "order_total_qty",
+    "order_item_lines",
+    "order_gross_amount",
+    "order_net_amount",
+    "order_discount_rate_mean",
+    "order_hour",
+    "order_dayofweek"
+  ],
+  "splits": {
+    "n_train_orders": 42081,
+    "n_val_orders": 10520,
+    "n_test_orders": 13151,
+    "train_date_range": {
+      "min": "2015-01-01T00:00:00",
+      "max": "2017-01-06T19:59:00"
+    },
+    "val_date_range": {
+      "min": "2017-01-06T20:20:00",
+      "max": "2017-07-09T22:53:00"
+    },
+    "test_date_range": {
+      "min": "2017-07-09T23:14:00",
+      "max": "2018-01-31T23:38:00"
+    }
+  },
+  "validation_results": {
+    "baseline_overall_loss_rate": {
+      "pr_auc": 0.212167,
+      "roc_auc": 0.5,
+      "brier_score": 0.167163,
+      "loss_rate": 0.212167,
+      "n_samples": 10520
+    },
+    "baseline_category_loss_rate": {
+      "pr_auc": 0.213594,
+      "roc_auc": 0.504261,
+      "brier_score": 0.16723,
+      "loss_rate": 0.212167,
+      "n_samples": 10520
+    },
+    "logistic_regression": {
+      "pr_auc": 0.223166,
+      "roc_auc": 0.52478,
+      "brier_score": 0.167,
+      "loss_rate": 0.212167,
+      "n_samples": 10520
+    },
+    "hist_gradient_boosting": {
+      "pr_auc": 0.229382,
+      "roc_auc": 0.530747,
+      "brier_score": 0.166862,
+      "loss_rate": 0.212167,
+      "n_samples": 10520
+    }
+  },
+  "test_results": {
+    "baseline_overall_loss_rate": {
+      "pr_auc": 0.198464,
+      "roc_auc": 0.5,
+      "brier_score": 0.159365,
+      "loss_rate": 0.198464,
+      "n_samples": 13151
+    },
+    "baseline_category_loss_rate": {
+      "pr_auc": 0.199732,
+      "roc_auc": 0.501682,
+      "brier_score": 0.159373,
+      "loss_rate": 0.198464,
+      "n_samples": 13151
+    },
+    "logistic_regression": {
+      "pr_auc": 0.2062,
+      "roc_auc": 0.518182,
+      "brier_score": 0.159221,
+      "loss_rate": 0.198464,
+      "n_samples": 13151
+    },
+    "hist_gradient_boosting": {
+      "pr_auc": 0.203843,
+      "roc_auc": 0.513344,
+      "brier_score": 0.159165,
+      "loss_rate": 0.198464,
+      "n_samples": 13151
+    }
+  }
+}

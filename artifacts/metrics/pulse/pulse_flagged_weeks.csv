@@ -1,0 +1,51 @@
+week,market,metric,expected_range,observed_value,record_count,z_mad,is_unusual,isolation_forest_flag,note
+2016-12-12,Africa,order_volume,"[1061.2597, 1403.7403]",1435.0,654,4.139,True,False,Observation only — unusual week relative to past 12 weeks; not a causal explanation.
+2017-01-02,Africa,order_volume,"[1136.5016, 1328.4984]",1117.0,507,-4.211,True,False,Observation only — unusual week relative to past 12 weeks; not a causal explanation.
+2017-01-16,Africa,order_volume,"[1075.2998, 1360.7002]",348.0,146,-21.338,True,True,Observation only — unusual week relative to past 12 weeks; not a causal explanation.
+2017-01-16,Africa,late_delivery_rate,"[0.3968, 0.7303]",0.3767,146,-3.922,True,True,Observation only — unusual week relative to past 12 weeks; not a causal explanation.
+2015-10-19,Europe,order_volume,"[2430.436, 2845.564]",1925.0,859,-12.023,True,True,Observation only — unusual week relative to past 12 weeks; not a causal explanation.
+2016-08-22,Europe,order_volume,"[2407.0851, 2868.9149]",120.0,58,-38.166,True,True,Observation only — unusual week relative to past 12 weeks; not a causal explanation.
+2016-08-22,Europe,late_delivery_rate,"[0.4292, 0.6914]",0.3966,58,-4.373,True,True,Observation only — unusual week relative to past 12 weeks; not a causal explanation.
+2016-08-29,Europe,order_volume,"[2373.3559, 2902.6441]",441.0,186,-29.056,True,True,Observation only — unusual week relative to past 12 weeks; not a causal explanation.
+2016-09-05,Europe,order_volume,"[2249.9794, 2992.0206]",427.0,195,-20.697,True,True,Observation only — unusual week relative to past 12 weeks; not a causal explanation.
+2016-09-12,Europe,order_volume,"[2249.9794, 2992.0206]",382.0,179,-21.121,True,False,Observation only — unusual week relative to past 12 weeks; not a causal explanation.
+2016-09-19,Europe,order_volume,"[1811.9459, 3379.0541]",468.0,216,-9.503,True,False,Observation only — unusual week relative to past 12 weeks; not a causal explanation.
+2016-11-28,Europe,order_volume,"[339.8943, 620.1057]",638.0,286,3.947,True,False,Observation only — unusual week relative to past 12 weeks; not a causal explanation.
+2016-12-12,Europe,order_volume,"[332.5434, 659.4566]",320.0,158,-3.769,True,True,Observation only — unusual week relative to past 12 weeks; not a causal explanation.
+2017-01-09,Europe,late_delivery_rate,"[0.445, 0.618]",0.6199,221,3.575,True,False,Observation only — unusual week relative to past 12 weeks; not a causal explanation.
+2017-06-19,Europe,order_volume,"[0.0, 1007.7337]",2523.0,1207,13.052,True,True,Observation only — unusual week relative to past 12 weeks; not a causal explanation.
+2017-06-26,Europe,order_volume,"[0.0, 1155.434]",2505.0,1187,10.268,True,True,Observation only — unusual week relative to past 12 weeks; not a causal explanation.
+2017-07-03,Europe,order_volume,"[0.0, 1155.434]",2520.0,1208,10.343,True,True,Observation only — unusual week relative to past 12 weeks; not a causal explanation.
+2017-07-10,Europe,order_volume,"[0.0, 1296.0669]",2404.0,1163,8.2,True,True,Observation only — unusual week relative to past 12 weeks; not a causal explanation.
+2017-07-17,Europe,order_volume,"[0.0, 1381.687]",2597.0,1241,8.171,True,False,Observation only — unusual week relative to past 12 weeks; not a causal explanation.
+2017-07-24,Europe,order_volume,"[0.0, 1547.7382]",2409.0,1157,6.3,True,True,Observation only — unusual week relative to past 12 weeks; not a causal explanation.
+2017-10-02,Europe,order_volume,"[2222.9632, 2664.0368]",582.0,515,-29.543,True,False,Observation only — unusual week relative to past 12 weeks; not a causal explanation.
+2017-10-09,Europe,order_volume,"[2191.8286, 2695.1714]",479.0,479,-27.32,True,True,Observation only — unusual week relative to past 12 weeks; not a causal explanation.
+2017-10-16,Europe,order_volume,"[2177.7069, 2660.2931]",480.0,480,-28.126,True,False,Observation only — unusual week relative to past 12 weeks; not a causal explanation.
+2017-10-23,Europe,order_volume,"[2092.0867, 2745.9133]",479.0,479,-20.77,True,False,Observation only — unusual week relative to past 12 weeks; not a causal explanation.
+2017-10-30,Europe,order_volume,"[1808.7535, 3002.2465]",480.0,480,-11.293,True,False,Observation only — unusual week relative to past 12 weeks; not a causal explanation.
+2017-11-06,Europe,order_volume,"[1234.9253, 3544.0747]",339.0,339,-6.216,True,False,Observation only — unusual week relative to past 12 weeks; not a causal explanation.
+2017-01-16,LATAM,order_volume,"[2455.6924, 2829.3076]",1596.0,730,-19.607,True,True,Observation only — unusual week relative to past 12 weeks; not a causal explanation.
+2017-02-20,LATAM,order_volume,"[2454.2197, 2853.7803]",2906.0,1275,4.415,True,False,Observation only — unusual week relative to past 12 weeks; not a causal explanation.
+2017-03-20,LATAM,order_volume,"[2525.7052, 2816.2948]",2510.0,1157,-3.878,True,False,Observation only — unusual week relative to past 12 weeks; not a causal explanation.
+2017-06-12,LATAM,order_volume,"[2121.8047, 2983.1953]",1971.0,964,-4.725,True,True,Observation only — unusual week relative to past 12 weeks; not a causal explanation.
+2015-12-21,Pacific Asia,order_volume,"[2439.8142, 2834.1858]",2856.0,1284,3.887,True,False,Observation only — unusual week relative to past 12 weeks; not a causal explanation.
+2016-03-28,Pacific Asia,order_volume,"[2328.8687, 2775.1313]",1939.0,837,-9.615,True,True,Observation only — unusual week relative to past 12 weeks; not a causal explanation.
+2016-08-22,Pacific Asia,order_volume,"[2160.2229, 2943.7771]",461.0,226,-18.68,True,True,Observation only — unusual week relative to past 12 weeks; not a causal explanation.
+2016-08-29,Pacific Asia,order_volume,"[1986.3881, 3117.6119]",830.0,391,-10.656,True,True,Observation only — unusual week relative to past 12 weeks; not a causal explanation.
+2016-09-05,Pacific Asia,order_volume,"[1973.3881, 3104.6119]",880.0,418,-10.266,True,True,Observation only — unusual week relative to past 12 weeks; not a causal explanation.
+2016-09-12,Pacific Asia,order_volume,"[1929.1317, 3101.8683]",831.0,374,-10.055,True,True,Observation only — unusual week relative to past 12 weeks; not a causal explanation.
+2016-09-19,Pacific Asia,order_volume,"[1416.4508, 3559.5491]",654.0,292,-5.99,True,False,Observation only — unusual week relative to past 12 weeks; not a causal explanation.
+2017-11-06,Pacific Asia,order_volume,"[499.0595, 1126.9406]",140.0,140,-7.503,True,False,Observation only — unusual week relative to past 12 weeks; not a causal explanation.
+2017-11-13,Pacific Asia,order_volume,"[499.0595, 1126.9406]",480.0,480,-3.712,True,False,Observation only — unusual week relative to past 12 weeks; not a causal explanation.
+2016-08-22,USCA,order_volume,"[2379.6123, 2867.3877]",1483.0,669,-16.367,True,True,Observation only — unusual week relative to past 12 weeks; not a causal explanation.
+2016-08-29,USCA,order_volume,"[2281.1813, 2929.8187]",118.0,55,-26.845,True,True,Observation only — unusual week relative to past 12 weeks; not a causal explanation.
+2016-08-29,USCA,late_delivery_rate,"[0.4563, 0.6302]",0.3636,55,-7.23,True,True,Observation only — unusual week relative to past 12 weeks; not a causal explanation.
+2016-09-05,USCA,order_volume,"[2268.2085, 2942.7915]",94.0,40,-26.061,True,True,Observation only — unusual week relative to past 12 weeks; not a causal explanation.
+2016-09-05,USCA,late_delivery_rate,"[0.4483, 0.6266]",0.725,40,7.363,True,True,Observation only — unusual week relative to past 12 weeks; not a causal explanation.
+2016-09-12,USCA,order_volume,"[2268.2085, 2942.7915]",67.0,31,-26.341,True,True,Observation only — unusual week relative to past 12 weeks; not a causal explanation.
+2016-09-19,USCA,order_volume,"[2197.0338, 2990.9662]",147.0,60,-21.575,True,False,Observation only — unusual week relative to past 12 weeks; not a causal explanation.
+2016-09-26,USCA,order_volume,"[1935.6462, 3217.3538]",100.0,45,-13.525,True,False,Observation only — unusual week relative to past 12 weeks; not a causal explanation.
+2016-10-10,USCA,late_delivery_rate,"[0.3212, 0.7487]",0.0667,15,-7.668,True,True,Observation only — unusual week relative to past 12 weeks; not a causal explanation.
+2016-10-24,USCA,late_delivery_rate,"[0.1874, 0.8655]",0.0,4,-5.434,True,True,Observation only — unusual week relative to past 12 weeks; not a causal explanation.
+2017-01-16,USCA,order_volume,"[53.4199, 167.5801]",2.0,2,-6.653,True,False,Observation only — unusual week relative to past 12 weeks; not a causal explanation.

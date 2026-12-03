@@ -67,7 +67,7 @@ def test_risk_predict_endpoint():
     assert 0.0 <= data["late_delivery_probability"] <= 1.0
     assert data["predicted_class"] in (0, 1)
     assert data["risk_tier"] in ("LOW", "MEDIUM", "HIGH")
-    assert data["model_version"] == "v1.0-milestone3"
+    assert data["model_version"] in ("v2.0-wink-hgb", "v1.0-milestone3")
     assert len(data["feature_explanations"]) > 0
 
 

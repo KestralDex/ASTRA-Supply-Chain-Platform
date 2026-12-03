@@ -1,0 +1,59 @@
+{
+  "model_name": "astra_ledger_loss_risk",
+  "model_version": "v1.0-ledger-eval",
+  "shipped": false,
+  "verdict": "NO_SIGNAL_BEYOND_BASELINE_DO_NOT_SHIP",
+  "verdict_note": "Order-time features show negligible or insufficient lift over overall/category loss-rate baselines (DataCo order profit noise is largely independent of order-time fields). Model is NOT shipped per policy.",
+  "dataset_sha256": "994b3c8d24049cc46bf20e8161fedece9a9b95376cc0dc929921d76cf6b9bc0d",
+  "splits": {
+    "n_train_orders": 42081,
+    "n_val_orders": 10520,
+    "n_test_orders": 13151,
+    "train_date_range": {
+      "min": "2015-01-01T00:00:00",
+      "max": "2017-01-06T19:59:00"
+    },
+    "val_date_range": {
+      "min": "2017-01-06T20:20:00",
+      "max": "2017-07-09T22:53:00"
+    },
+    "test_date_range": {
+      "min": "2017-07-09T23:14:00",
+      "max": "2018-01-31T23:38:00"
+    }
+  },
+  "test_results": {
+    "baseline_overall_loss_rate": {
+      "pr_auc": 0.198464,
+      "roc_auc": 0.5,
+      "brier_score": 0.159365,
+      "loss_rate": 0.198464,
+      "n_samples": 13151
+    },
+    "baseline_category_loss_rate": {
+      "pr_auc": 0.199732,
+      "roc_auc": 0.501682,
+      "brier_score": 0.159373,
+      "loss_rate": 0.198464,
+      "n_samples": 13151
+    },
+    "logistic_regression": {
+      "pr_auc": 0.2062,
+      "roc_auc": 0.518182,
+      "brier_score": 0.159221,
+      "loss_rate": 0.198464,
+      "n_samples": 13151
+    },
+    "hist_gradient_boosting": {
+      "pr_auc": 0.203843,
+      "roc_auc": 0.513344,
+      "brier_score": 0.159165,
+      "loss_rate": 0.198464,
+      "n_samples": 13151
+    }
+  },
+  "limits": [
+    "Historical demonstration data (DataCo Global Supply Chain 2015-2018), not live merchant data.",
+    "Profit/benefit/margin fields are strictly excluded from features."
+  ]
+}

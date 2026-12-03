@@ -28,7 +28,6 @@ FORBIDDEN_PREDICTION_FIELDS = {
 def test_demo_pages_exist_and_compile():
     page_paths = [
         ROOT / "dashboard" / "app.py",
-        ROOT / "dashboard" / "pages" / "1_Data_Explorer.py",
         ROOT / "dashboard" / "pages" / "2_Scenario_Lab.py",
         ROOT / "dashboard" / "pages" / "3_Governance.py",
     ]

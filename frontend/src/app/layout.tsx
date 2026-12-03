@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import { AppShell } from "@/components/AppShell";
-import "@arcgis/core/assets/esri/themes/light/main.css";
+import "@arcgis/core/assets/esri/themes/dark/main.css";
 
 export const metadata: Metadata = {
   title: "ASTRA | Supply Chain Intelligence & Resilience Platform",

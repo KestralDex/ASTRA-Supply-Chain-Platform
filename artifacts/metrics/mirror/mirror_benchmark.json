@@ -1,0 +1,216 @@
+{
+  "benchmark_name": "ASTRA_MIRROR_V1",
+  "created_at_utc": "2026-12-03T01:18:13.602879+00:00",
+  "data_classification": "HISTORICAL_DEMONSTRATION_NOT_MERCHANT_DATA",
+  "notice": "Historical demonstration data (DataCo Global Supply Chain 2015-2018), not live merchant data.",
+  "dataset_path": "data/raw/DataCoSupplyChainDataset.csv",
+  "dataset_sha256": "994b3c8d24049cc46bf20e8161fedece9a9b95376cc0dc929921d76cf6b9bc0d",
+  "split": {
+    "strategy": "chronological_80_20_order_date",
+    "n_train": 144415,
+    "n_test": 36104,
+    "train_date_range": {
+      "min": "2015-01-01T00:00:00",
+      "max": "2017-04-22T15:17:00"
+    },
+    "test_date_range": {
+      "min": "2017-04-22T15:17:00",
+      "max": "2018-01-31T23:38:00"
+    }
+  },
+  "features_clean": [
+    "Shipping Mode",
+    "Type",
+    "Market",
+    "Customer Segment",
+    "Category Name",
+    "Department Name",
+    "Order Item Quantity",
+    "Order Item Product Price",
+    "Order Item Discount Rate"
+  ],
+  "leaked_diagnostic_features": [
+    "Shipping Mode",
+    "Type",
+    "Market",
+    "Customer Segment",
+    "Category Name",
+    "Department Name",
+    "Order Item Quantity",
+    "Order Item Product Price",
+    "Order Item Discount Rate",
+    "Days for shipping (real)",
+    "Days for shipment (scheduled)"
+  ],
+  "reproducibility_check": {
+    "reference_metrics_csv": "artifacts\\metrics\\risk_model_metrics.csv",
+    "max_abs_diff": 4.5e-07,
+    "exact_reproduction": true,
+    "per_model_abs_deltas": [
+      {
+        "model": "Baseline: Majority Class",
+        "abs_deltas": {
+          "accuracy": 6e-08,
+          "precision": 6e-08,
+          "recall": 0.0,
+          "f1": 3.1e-07
+        }
+      },
+      {
+        "model": "Baseline: Shipping-Mode Rule",
+        "abs_deltas": {
+          "accuracy": 2.8e-07,
+          "precision": 4.4e-07,
+          "recall": 2.7e-07,
+          "f1": 4e-08
+        }
+      },
+      {
+        "model": "Logistic Regression",
+        "abs_deltas": {
+          "accuracy": 2.8e-07,
+          "precision": 4.4e-07,
+          "recall": 2.7e-07,
+          "f1": 4e-08,
+          "roc_auc": 1e-08
+        }
+      },
+      {
+        "model": "Decision Tree (max_depth=6)",
+        "abs_deltas": {
+          "accuracy": 1.4e-07,
+          "precision": 1.1e-07,
+          "recall": 8e-08,
+          "f1": 4.5e-07,
+          "roc_auc": 1.3e-07
+        }
+      },
+      {
+        "model": "Random Forest (n=200, max_depth=10)",
+        "abs_deltas": {
+          "accuracy": 4e-07,
+          "precision": 6e-08,
+          "recall": 5e-08,
+          "f1": 2.1e-07,
+          "roc_auc": 4.3e-07
+        }
+      },
+      {
+        "model": "HistGradientBoosting",
+        "abs_deltas": {
+          "accuracy": 1.2e-07,
+          "precision": 2.7e-07,
+          "recall": 3.8e-07,
+          "f1": 3.9e-07,
+          "roc_auc": 2.8e-07
+        }
+      }
+    ],
+    "shipping_only_abs_deltas": {
+      "accuracy": 2.8e-07,
+      "precision": 4.4e-07,
+      "recall": 2.7e-07,
+      "f1": 4e-08,
+      "roc_auc": 3.7e-07
+    }
+  },
+  "results": [
+    {
+      "model": "Baseline: Majority Class",
+      "kind": "baseline",
+      "diagnostic_only": false,
+      "accuracy": 0.54656,
+      "precision": 0.54656,
+      "recall": 1.0,
+      "f1": 0.706807,
+      "roc_auc": null,
+      "brier_score": null,
+      "n_samples": 36104
+    },
+    {
+      "model": "Baseline: Shipping-Mode Rule",
+      "kind": "baseline",
+      "diagnostic_only": false,
+      "accuracy": 0.692056,
+      "precision": 0.842109,
+      "recall": 0.537323,
+      "f1": 0.656045,
+      "roc_auc": null,
+      "brier_score": null,
+      "n_samples": 36104
+    },
+    {
+      "model": "Logistic Regression",
+      "kind": "ml_clean",
+      "diagnostic_only": false,
+      "accuracy": 0.692056,
+      "precision": 0.842109,
+      "recall": 0.537323,
+      "f1": 0.656045,
+      "roc_auc": 0.738171,
+      "brier_score": 0.196712,
+      "n_samples": 36104
+    },
+    {
+      "model": "Decision Tree (max_depth=6)",
+      "kind": "ml_clean",
+      "diagnostic_only": false,
+      "accuracy": 0.691087,
+      "precision": 0.832713,
+      "recall": 0.544114,
+      "f1": 0.658167,
+      "roc_auc": 0.740603,
+      "brier_score": 0.195607,
+      "n_samples": 36104
+    },
+    {
+      "model": "Random Forest (n=200, max_depth=10)",
+      "kind": "ml_clean",
+      "diagnostic_only": false,
+      "accuracy": 0.691862,
+      "precision": 0.832612,
+      "recall": 0.545989,
+      "f1": 0.659505,
+      "roc_auc": 0.741226,
+      "brier_score": 0.195683,
+      "n_samples": 36104
+    },
+    {
+      "model": "HistGradientBoosting",
+      "kind": "ml_clean",
+      "diagnostic_only": false,
+      "accuracy": 0.691613,
+      "precision": 0.835505,
+      "recall": 0.542594,
+      "f1": 0.657921,
+      "roc_auc": 0.740975,
+      "brier_score": 0.19558,
+      "n_samples": 36104
+    },
+    {
+      "model": "Ablation: Shipping-Mode Only (RF)",
+      "kind": "ablation",
+      "diagnostic_only": false,
+      "accuracy": 0.692056,
+      "precision": 0.842109,
+      "recall": 0.537323,
+      "f1": 0.656045,
+      "roc_auc": 0.727275,
+      "brier_score": 0.197593,
+      "n_samples": 36104
+    },
+    {
+      "model": "Diagnostic: Leaked Post-Order RF (+ Actual Shipping Days)",
+      "kind": "leaked_diagnostic",
+      "diagnostic_only": true,
+      "warning": "DIAGNOSTIC ONLY \u2014 uses post-order Days for shipping (real); prohibited in production.",
+      "accuracy": 0.971776,
+      "precision": 0.950896,
+      "recall": 1.0,
+      "f1": 0.97483,
+      "roc_auc": 0.988141,
+      "brier_score": 0.037259,
+      "n_samples": 36104
+    }
+  ]
+}

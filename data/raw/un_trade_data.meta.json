@@ -1,0 +1,13 @@
+{
+  "title": "UN Comtrade Prototype Sample (India 2023)",
+  "description": "Prototype export sample fetched via data/raw/un_comtrade.py.",
+  "category": "Trade",
+  "origin": "EXTERNAL",
+  "status": "DERIVED",
+  "source": "UN Comtrade API v1",
+  "licence": "UN Comtrade Terms of Use",
+  "version": "2023",
+  "collected_at": "2026-11-30T00:00:00Z",
+  "last_updated": "2026-11-30T00:00:00Z",
+  "validated": false
+}

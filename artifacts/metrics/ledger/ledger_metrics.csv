@@ -1,0 +1,5 @@
+split,model,pr_auc,roc_auc,brier_score,loss_rate,n_samples
+test,baseline_overall_loss_rate,0.198464,0.5,0.159365,0.198464,13151
+test,baseline_category_loss_rate,0.199732,0.501682,0.159373,0.198464,13151
+test,logistic_regression,0.2062,0.518182,0.159221,0.198464,13151
+test,hist_gradient_boosting,0.203843,0.513344,0.159165,0.198464,13151

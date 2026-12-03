@@ -1,0 +1,9 @@
+model,kind,diagnostic_only,accuracy,precision,recall,f1,roc_auc,brier_score,n_samples,warning
+Baseline: Majority Class,baseline,False,0.54656,0.54656,1.0,0.706807,,,36104,
+Baseline: Shipping-Mode Rule,baseline,False,0.692056,0.842109,0.537323,0.656045,,,36104,
+Logistic Regression,ml_clean,False,0.692056,0.842109,0.537323,0.656045,0.738171,0.196712,36104,
+Decision Tree (max_depth=6),ml_clean,False,0.691087,0.832713,0.544114,0.658167,0.740603,0.195607,36104,
+"Random Forest (n=200, max_depth=10)",ml_clean,False,0.691862,0.832612,0.545989,0.659505,0.741226,0.195683,36104,
+HistGradientBoosting,ml_clean,False,0.691613,0.835505,0.542594,0.657921,0.740975,0.19558,36104,
+Ablation: Shipping-Mode Only (RF),ablation,False,0.692056,0.842109,0.537323,0.656045,0.727275,0.197593,36104,
+Diagnostic: Leaked Post-Order RF (+ Actual Shipping Days),leaked_diagnostic,True,0.971776,0.950896,1.0,0.97483,0.988141,0.037259,36104,DIAGNOSTIC ONLY — uses post-order Days for shipping (real); prohibited in production.

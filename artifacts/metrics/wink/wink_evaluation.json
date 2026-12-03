@@ -1,0 +1,677 @@
+{
+  "model_name": "astra_wink_delivery_risk",
+  "model_version": "v2.0-wink-hgb",
+  "promoted": true,
+  "mirror_gate": {
+    "passed": true,
+    "beats_shipping_mode_rule_accuracy": true,
+    "beats_shipping_only_rf_auc": true,
+    "beats_v1_roc_auc": true,
+    "beats_v1_brier": true,
+    "beats_or_ties_v1_f1": true,
+    "v1_roc_auc": 0.741226,
+    "v1_brier": 0.195683,
+    "v1_f1": 0.659505,
+    "candidate_roc_auc": 0.770305,
+    "candidate_brier": 0.183274,
+    "candidate_f1": 0.694613
+  },
+  "created_at_utc": "2026-12-03T01:30:21.484138+00:00",
+  "data_classification": "HISTORICAL_DEMONSTRATION_NOT_MERCHANT_DATA",
+  "notice": "Historical demonstration data (DataCo Global Supply Chain 2015-2018), not live merchant data.",
+  "dataset_path": "data/raw/DataCoSupplyChainDataset.csv",
+  "dataset_sha256": "994b3c8d24049cc46bf20e8161fedece9a9b95376cc0dc929921d76cf6b9bc0d",
+  "selected_candidate": "HistGradientBoosting (Base9 + Calendar, depth=5, lr=0.05)",
+  "calibration_method": "sigmoid",
+  "features_categorical": [
+    "Shipping Mode",
+    "Type",
+    "Market",
+    "Customer Segment",
+    "Category Name",
+    "Department Name"
+  ],
+  "features_numeric": [
+    "Order Item Quantity",
+    "Order Item Product Price",
+    "Order Item Discount Rate",
+    "order_hour",
+    "order_dayofweek"
+  ],
+  "feature_importance_normalized": {
+    "Shipping Mode": 0.9036,
+    "order_hour": 0.0946,
+    "Type": 0.0007,
+    "Order Item Product Price": 0.0005,
+    "Category Name": 0.0004,
+    "Order Item Discount Rate": 0.0001,
+    "Customer Segment": 0.0001,
+    "Market": 0.0,
+    "Order Item Quantity": 0.0,
+    "order_dayofweek": 0.0,
+    "Department Name": 0.0
+  },
+  "splits": {
+    "strategy": "order_id_grouped_chronological",
+    "n_train": 115532,
+    "n_val": 28880,
+    "n_test": 36107,
+    "train_orders": 38553,
+    "val_orders": 9611,
+    "test_orders": 17588,
+    "train_date_range": {
+      "min": "2015-01-01T00:00:00",
+      "max": "2016-11-05T14:28:00"
+    },
+    "val_date_range": {
+      "min": "2016-11-05T14:49:00",
+      "max": "2017-04-22T14:56:00"
+    },
+    "test_date_range": {
+      "min": "2017-04-22T15:17:00",
+      "max": "2018-01-31T23:38:00"
+    }
+  },
+  "cancelled_shipments": {
+    "total_canceled_rows": 7754,
+    "canceled_pct": 0.043,
+    "canceled_late_delivery_risk_counts": {
+      "0": 7754
+    },
+    "treatment": "Retained in order-time train/val/test to match prediction-moment population (cancellations occur post-order and are always labeled Late_delivery_risk=0); test performance is also reported excluding cancelled rows."
+  },
+  "validation_leaderboard": [
+    {
+      "model": "LogReg (Base9)",
+      "n_features": 9,
+      "roc_auc": 0.735389,
+      "pr_auc": 0.811168,
+      "brier_score": 0.195762,
+      "accuracy": 0.694737,
+      "precision": 0.848421,
+      "recall": 0.536754,
+      "f1": 0.657525,
+      "confusion_matrix": [
+        [
+          11601,
+          1512
+        ],
+        [
+          7304,
+          8463
+        ]
+      ],
+      "n_samples": 28880
+    },
+    {
+      "model": "LogReg (Base9 + Calendar)",
+      "n_features": 11,
+      "roc_auc": 0.741286,
+      "pr_auc": 0.814619,
+      "brier_score": 0.195083,
+      "accuracy": 0.701316,
+      "precision": 0.851116,
+      "recall": 0.548931,
+      "f1": 0.667412,
+      "confusion_matrix": [
+        [
+          11599,
+          1514
+        ],
+        [
+          7112,
+          8655
+        ]
+      ],
+      "n_samples": 28880
+    },
+    {
+      "model": "LogReg (WINK Full 17)",
+      "n_features": 17,
+      "roc_auc": 0.739905,
+      "pr_auc": 0.813119,
+      "brier_score": 0.195709,
+      "accuracy": 0.700693,
+      "precision": 0.849544,
+      "recall": 0.548995,
+      "f1": 0.666975,
+      "confusion_matrix": [
+        [
+          11580,
+          1533
+        ],
+        [
+          7111,
+          8656
+        ]
+      ],
+      "n_samples": 28880
+    },
+    {
+      "model": "RandomForest (Base9, depth=10)",
+      "n_features": 9,
+      "roc_auc": 0.736747,
+      "pr_auc": 0.811741,
+      "brier_score": 0.195321,
+      "accuracy": 0.693248,
+      "precision": 0.828827,
+      "recall": 0.552166,
+      "f1": 0.662784,
+      "confusion_matrix": [
+        [
+          11315,
+          1798
+        ],
+        [
+          7061,
+          8706
+        ]
+      ],
+      "n_samples": 28880
+    },
+    {
+      "model": "RandomForest (Base9 + Calendar, depth=12)",
+      "n_features": 11,
+      "roc_auc": 0.765499,
+      "pr_auc": 0.830357,
+      "brier_score": 0.185188,
+      "accuracy": 0.716967,
+      "precision": 0.853788,
+      "recall": 0.581087,
+      "f1": 0.691524,
+      "confusion_matrix": [
+        [
+          11544,
+          1569
+        ],
+        [
+          6605,
+          9162
+        ]
+      ],
+      "n_samples": 28880
+    },
+    {
+      "model": "RandomForest (WINK Full 17, depth=12)",
+      "n_features": 17,
+      "roc_auc": 0.763347,
+      "pr_auc": 0.828479,
+      "brier_score": 0.18578,
+      "accuracy": 0.716967,
+      "precision": 0.853788,
+      "recall": 0.581087,
+      "f1": 0.691524,
+      "confusion_matrix": [
+        [
+          11544,
+          1569
+        ],
+        [
+          6605,
+          9162
+        ]
+      ],
+      "n_samples": 28880
+    },
+    {
+      "model": "HistGradientBoosting (Base9, depth=6)",
+      "n_features": 9,
+      "roc_auc": 0.736191,
+      "pr_auc": 0.811317,
+      "brier_score": 0.195319,
+      "accuracy": 0.692867,
+      "precision": 0.83181,
+      "recall": 0.548297,
+      "f1": 0.660933,
+      "confusion_matrix": [
+        [
+          11365,
+          1748
+        ],
+        [
+          7122,
+          8645
+        ]
+      ],
+      "n_samples": 28880
+    },
+    {
+      "model": "HistGradientBoosting (Base9 + Calendar, depth=5, lr=0.05)",
+      "n_features": 11,
+      "roc_auc": 0.770611,
+      "pr_auc": 0.834415,
+      "brier_score": 0.183278,
+      "accuracy": 0.717036,
+      "precision": 0.85342,
+      "recall": 0.581594,
+      "f1": 0.691762,
+      "confusion_matrix": [
+        [
+          11538,
+          1575
+        ],
+        [
+          6597,
+          9170
+        ]
+      ],
+      "n_samples": 28880
+    },
+    {
+      "model": "HistGradientBoosting (WINK Full 17, depth=5, lr=0.05)",
+      "n_features": 17,
+      "roc_auc": 0.759238,
+      "pr_auc": 0.828198,
+      "brier_score": 0.186407,
+      "accuracy": 0.712396,
+      "precision": 0.835688,
+      "recall": 0.589015,
+      "f1": 0.690997,
+      "confusion_matrix": [
+        [
+          11287,
+          1826
+        ],
+        [
+          6480,
+          9287
+        ]
+      ],
+      "n_samples": 28880
+    }
+  ],
+  "validation_calibration": {
+    "selected_method": "sigmoid",
+    "brier_by_method": {
+      "none": 0.183278,
+      "sigmoid": 0.183273,
+      "isotonic": 0.182713
+    },
+    "pr_auc_by_method": {
+      "none": 0.834415,
+      "sigmoid": 0.834415,
+      "isotonic": 0.824589
+    },
+    "metrics_after_calibration": {
+      "roc_auc": 0.770611,
+      "pr_auc": 0.834415,
+      "brier_score": 0.183273,
+      "accuracy": 0.717071,
+      "precision": 0.8535,
+      "recall": 0.581594,
+      "f1": 0.691788,
+      "confusion_matrix": [
+        [
+          11539,
+          1574
+        ],
+        [
+          6597,
+          9170
+        ]
+      ],
+      "n_samples": 28880
+    }
+  },
+  "tier_policy": {
+    "low_cutoff": 0.34,
+    "high_cutoff": 0.557,
+    "validation_high_precision": 0.8538,
+    "validation_high_recall": 0.5811,
+    "validation_low_npv": 0.7167,
+    "validation_flagged_above_low_recall": 0.9291,
+    "tradeoff_note": "prob < 0.340 (LOW) clears low-risk orders with 71.7% on-time rate while retaining 92.9% of late orders in MEDIUM/HIGH; prob >= 0.557 (HIGH) achieves 85.4% precision at 58.1% recall on validation."
+  },
+  "test_comparison_same_rows": {
+    "wink_v2": {
+      "roc_auc": 0.770305,
+      "pr_auc": 0.834174,
+      "brier_score": 0.183274,
+      "accuracy": 0.717728,
+      "precision": 0.849905,
+      "recall": 0.587302,
+      "f1": 0.694613,
+      "confusion_matrix": [
+        [
+          14324,
+          2047
+        ],
+        [
+          8145,
+          11591
+        ]
+      ],
+      "n_samples": 36107
+    },
+    "v1_random_forest": {
+      "roc_auc": 0.74121,
+      "pr_auc": 0.812513,
+      "brier_score": 0.195695,
+      "accuracy": 0.691805,
+      "precision": 0.832612,
+      "recall": 0.545906,
+      "f1": 0.659444,
+      "confusion_matrix": [
+        [
+          14205,
+          2166
+        ],
+        [
+          8962,
+          10774
+        ]
+      ],
+      "n_samples": 36107
+    },
+    "delta_roc_auc": 0.029095,
+    "delta_pr_auc": 0.021661,
+    "delta_brier": -0.012421,
+    "delta_f1": 0.035169
+  },
+  "test_excluding_cancelled": {
+    "n_samples": 34470,
+    "wink_v2": {
+      "roc_auc": 0.775463,
+      "pr_auc": 0.856065,
+      "brier_score": 0.176655,
+      "accuracy": 0.724253,
+      "precision": 0.894989,
+      "recall": 0.587302,
+      "f1": 0.709212,
+      "confusion_matrix": [
+        [
+          13374,
+          1360
+        ],
+        [
+          8145,
+          11591
+        ]
+      ],
+      "n_samples": 34470
+    },
+    "v1_random_forest": {
+      "roc_auc": 0.744607,
+      "pr_auc": 0.835598,
+      "brier_score": 0.190551,
+      "accuracy": 0.695445,
+      "precision": 0.875223,
+      "recall": 0.545906,
+      "f1": 0.672408,
+      "confusion_matrix": [
+        [
+          13198,
+          1536
+        ],
+        [
+          8962,
+          10774
+        ]
+      ],
+      "n_samples": 34470
+    }
+  },
+  "calibration_curve_test": [
+    {
+      "bin_index": 1,
+      "mean_predicted_prob": 0.0116,
+      "fraction_positive": 0.0
+    },
+    {
+      "bin_index": 2,
+      "mean_predicted_prob": 0.2883,
+      "fraction_positive": 0.303
+    },
+    {
+      "bin_index": 3,
+      "mean_predicted_prob": 0.3657,
+      "fraction_positive": 0.3657
+    },
+    {
+      "bin_index": 4,
+      "mean_predicted_prob": 0.4155,
+      "fraction_positive": 0.3949
+    },
+    {
+      "bin_index": 5,
+      "mean_predicted_prob": 0.5705,
+      "fraction_positive": 0.6667
+    },
+    {
+      "bin_index": 6,
+      "mean_predicted_prob": 0.6692,
+      "fraction_positive": 0.651
+    },
+    {
+      "bin_index": 7,
+      "mean_predicted_prob": 0.7696,
+      "fraction_positive": 0.7737
+    },
+    {
+      "bin_index": 8,
+      "mean_predicted_prob": 0.8348,
+      "fraction_positive": 0.802
+    },
+    {
+      "bin_index": 9,
+      "mean_predicted_prob": 0.9945,
+      "fraction_positive": 0.9953
+    }
+  ],
+  "by_shipping_mode": [
+    {
+      "group": "Standard Class",
+      "n_samples": 21557,
+      "actual_late_rate": 0.3779,
+      "mean_pred_prob": 0.3866,
+      "roc_auc": 0.5285,
+      "brier_score": 0.2347,
+      "accuracy": 0.6221,
+      "precision": 0.3333,
+      "recall": 0.0001,
+      "f1": 0.0002
+    },
+    {
+      "group": "Second Class",
+      "n_samples": 7041,
+      "actual_late_rate": 0.7613,
+      "mean_pred_prob": 0.7659,
+      "roc_auc": 0.5789,
+      "brier_score": 0.1786,
+      "accuracy": 0.7613,
+      "precision": 0.7613,
+      "recall": 1.0,
+      "f1": 0.8644
+    },
+    {
+      "group": "First Class",
+      "n_samples": 5550,
+      "actual_late_rate": 0.9447,
+      "mean_pred_prob": 0.9562,
+      "roc_auc": 0.8803,
+      "brier_score": 0.0457,
+      "accuracy": 0.9447,
+      "precision": 0.9447,
+      "recall": 1.0,
+      "f1": 0.9716
+    },
+    {
+      "group": "Same Day",
+      "n_samples": 1959,
+      "actual_late_rate": 0.5038,
+      "mean_pred_prob": 0.5141,
+      "roc_auc": 0.9918,
+      "brier_score": 0.0245,
+      "accuracy": 0.9709,
+      "precision": 0.9454,
+      "recall": 1.0,
+      "f1": 0.9719
+    }
+  ],
+  "by_market": [
+    {
+      "group": "Europe",
+      "n_samples": 20903,
+      "actual_late_rate": 0.5483,
+      "mean_pred_prob": 0.5618,
+      "roc_auc": 0.7767,
+      "brier_score": 0.1812,
+      "accuracy": 0.7228,
+      "precision": 0.8532,
+      "recall": 0.5973,
+      "f1": 0.7027
+    },
+    {
+      "group": "LATAM",
+      "n_samples": 9584,
+      "actual_late_rate": 0.5379,
+      "mean_pred_prob": 0.5395,
+      "roc_auc": 0.7565,
+      "brier_score": 0.1888,
+      "accuracy": 0.7063,
+      "precision": 0.8366,
+      "recall": 0.5641,
+      "f1": 0.6739
+    },
+    {
+      "group": "Pacific Asia",
+      "n_samples": 5620,
+      "actual_late_rate": 0.555,
+      "mean_pred_prob": 0.5563,
+      "roc_auc": 0.7735,
+      "brier_score": 0.1816,
+      "accuracy": 0.7183,
+      "precision": 0.8592,
+      "recall": 0.589,
+      "f1": 0.6989
+    }
+  ],
+  "by_month": [
+    {
+      "group": "2017-04",
+      "n_samples": 1470,
+      "actual_late_rate": 0.5537,
+      "mean_pred_prob": 0.5223,
+      "roc_auc": 0.7141,
+      "brier_score": 0.1992,
+      "accuracy": 0.6741,
+      "precision": 0.8482,
+      "recall": 0.5012,
+      "f1": 0.6301
+    },
+    {
+      "group": "2017-05",
+      "n_samples": 5317,
+      "actual_late_rate": 0.5347,
+      "mean_pred_prob": 0.5469,
+      "roc_auc": 0.7749,
+      "brier_score": 0.185,
+      "accuracy": 0.7171,
+      "precision": 0.8349,
+      "recall": 0.5871,
+      "f1": 0.6894
+    },
+    {
+      "group": "2017-06",
+      "n_samples": 4951,
+      "actual_late_rate": 0.535,
+      "mean_pred_prob": 0.5436,
+      "roc_auc": 0.7353,
+      "brier_score": 0.1931,
+      "accuracy": 0.698,
+      "precision": 0.8267,
+      "recall": 0.5512,
+      "f1": 0.6614
+    },
+    {
+      "group": "2017-07",
+      "n_samples": 5318,
+      "actual_late_rate": 0.5478,
+      "mean_pred_prob": 0.5607,
+      "roc_auc": 0.804,
+      "brier_score": 0.1732,
+      "accuracy": 0.7371,
+      "precision": 0.8651,
+      "recall": 0.6162,
+      "f1": 0.7197
+    },
+    {
+      "group": "2017-08",
+      "n_samples": 5305,
+      "actual_late_rate": 0.5644,
+      "mean_pred_prob": 0.5649,
+      "roc_auc": 0.7737,
+      "brier_score": 0.1804,
+      "accuracy": 0.7216,
+      "precision": 0.8645,
+      "recall": 0.6009,
+      "f1": 0.709
+    },
+    {
+      "group": "2017-09",
+      "n_samples": 5189,
+      "actual_late_rate": 0.5423,
+      "mean_pred_prob": 0.565,
+      "roc_auc": 0.7724,
+      "brier_score": 0.1833,
+      "accuracy": 0.7229,
+      "precision": 0.8443,
+      "recall": 0.5995,
+      "f1": 0.7012
+    },
+    {
+      "group": "2017-10",
+      "n_samples": 2255,
+      "actual_late_rate": 0.5366,
+      "mean_pred_prob": 0.5542,
+      "roc_auc": 0.7801,
+      "brier_score": 0.1811,
+      "accuracy": 0.7237,
+      "precision": 0.8575,
+      "recall": 0.5818,
+      "f1": 0.6933
+    },
+    {
+      "group": "2017-11",
+      "n_samples": 2055,
+      "actual_late_rate": 0.5509,
+      "mean_pred_prob": 0.5562,
+      "roc_auc": 0.7724,
+      "brier_score": 0.1837,
+      "accuracy": 0.7144,
+      "precision": 0.8498,
+      "recall": 0.5848,
+      "f1": 0.6928
+    },
+    {
+      "group": "2017-12",
+      "n_samples": 2124,
+      "actual_late_rate": 0.5518,
+      "mean_pred_prob": 0.5598,
+      "roc_auc": 0.7684,
+      "brier_score": 0.1829,
+      "accuracy": 0.7189,
+      "precision": 0.8545,
+      "recall": 0.5913,
+      "f1": 0.6989
+    },
+    {
+      "group": "2018-01",
+      "n_samples": 2123,
+      "actual_late_rate": 0.5629,
+      "mean_pred_prob": 0.5565,
+      "roc_auc": 0.7774,
+      "brier_score": 0.1797,
+      "accuracy": 0.7202,
+      "precision": 0.8634,
+      "recall": 0.5975,
+      "f1": 0.7062
+    }
+  ],
+  "known_limitations": [
+    "Historical demonstration data (DataCo Global Supply Chain 2015-2018), not live merchant data.",
+    "Shipping Mode and order_hour drive the majority of pre-dispatch predictability; DataCo lacks carrier/weather live telemetry.",
+    "Cancelled shipments (4.30%) are all labeled Late_delivery_risk=0 in historical DataCo logs.",
+    "v1 risk_random_forest_v1.joblib is preserved unmodified for auditability."
+  ]
+}

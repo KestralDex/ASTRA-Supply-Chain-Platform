@@ -90,13 +90,33 @@ class CarbonEmissionsRegistry:
         for d in defaults:
             self.factors.setdefault(d.transport_mode, []).append(d)
 
+    def get_factor(
+        self,
+        mode: TransportMode | str,
+        sub_mode: str | None = None,
+    ) -> EmissionsFactor:
+        """Return matching EmissionsFactor from GLEC registry or raise ValueError (never guess)."""
+        mode_str = mode.value.upper() if isinstance(mode, TransportMode) else str(mode).strip().upper()
+        matching = self.factors.get(mode_str, [])
+        if not matching:
+            available = sorted(self.factors.keys())
+            raise ValueError(
+                f"Missing emissions factor for mode '{mode_str}'. Available modes: {available}. "
+                "Refusing to guess a default factor."
+            )
+        if sub_mode:
+            needle = sub_mode.strip().lower()
+            for f in matching:
+                if needle in f.sub_mode.lower():
+                    return f
+            raise ValueError(
+                f"Missing emissions factor for mode '{mode_str}' and sub_mode '{sub_mode}'."
+            )
+        return matching[0]
+
     def get_emission_intensity(self, mode: TransportMode | str) -> float:
         """Return baseline co2e_kg_per_unit_1000km for the given transport mode."""
-        mode_str = mode.value.upper() if isinstance(mode, TransportMode) else str(mode).upper()
-        matching = self.factors.get(mode_str, [])
-        if matching:
-            return matching[0].co2e_kg_per_unit_1000km
-        return 0.1500  # Default reasonable logistics baseline
+        return self.get_factor(mode).co2e_kg_per_unit_1000km
 
     def calculate_lane_carbon(
         self,
@@ -108,5 +128,51 @@ class CarbonEmissionsRegistry:
         Calculate total kg CO2e for moving a quantity of units across a distance in km.
         Formula: (distance_km / 1000.0) * co2e_kg_per_unit_1000km * quantity_units
         """
+        if distance_km < 0:
+            raise ValueError(f"distance_km must be >= 0, got {distance_km}")
+        if quantity_units < 0:
+            raise ValueError(f"quantity_units must be >= 0, got {quantity_units}")
         intensity = self.get_emission_intensity(mode)
         return round((distance_km / 1000.0) * intensity * quantity_units, 4)
+
+    def calculate_lane_carbon_detailed(
+        self,
+        mode: TransportMode | str,
+        distance_km: float,
+        *,
+        quantity_units: float = 1.0,
+        weight_tonnes: float | None = None,
+        sub_mode: str | None = None,
+    ) -> dict[str, object]:
+        """Return full VERDANT emissions calculation with factor, weight, distance, and unit."""
+        if distance_km < 0:
+            raise ValueError(f"distance_km must be >= 0, got {distance_km}")
+        if quantity_units < 0:
+            raise ValueError(f"quantity_units must be >= 0, got {quantity_units}")
+        if weight_tonnes is not None and weight_tonnes < 0:
+            raise ValueError(f"weight_tonnes must be >= 0, got {weight_tonnes}")
+
+        factor = self.get_factor(mode, sub_mode=sub_mode)
+        if weight_tonnes is not None:
+            # g CO2e / (tonne * km) * tonnes * km / 1000 = kg CO2e
+            result_kg = (factor.co2e_g_per_tonne_km * weight_tonnes * distance_km) / 1000.0
+            basis = "tonne_km"
+        else:
+            result_kg = (distance_km / 1000.0) * factor.co2e_kg_per_unit_1000km * quantity_units
+            basis = "per_unit_1000km"
+
+        return {
+            "transport_mode": factor.transport_mode,
+            "sub_mode": factor.sub_mode,
+            "fuel_or_propulsion": factor.fuel_or_propulsion,
+            "co2e_g_per_tonne_km": factor.co2e_g_per_tonne_km,
+            "co2e_kg_per_unit_1000km": factor.co2e_kg_per_unit_1000km,
+            "distance_km": float(distance_km),
+            "quantity_units": float(quantity_units),
+            "weight_tonnes": float(weight_tonnes) if weight_tonnes is not None else None,
+            "calculation_basis": basis,
+            "result_kg_co2e": round(result_kg, 4),
+            "unit": "kg CO2e",
+            "source": factor.source,
+            "standard": factor.standard,
+        }

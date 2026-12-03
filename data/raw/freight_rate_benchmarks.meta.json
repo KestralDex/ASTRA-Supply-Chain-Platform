@@ -1,0 +1,13 @@
+{
+  "title": "Freight Rate Benchmarks (SCFI / Drewry / TAC)",
+  "description": "Reference freight corridor cost, transit time, and capacity benchmarks.",
+  "category": "Transport",
+  "origin": "EXTERNAL",
+  "status": "VERIFIED",
+  "source": "SCFI / Drewry / TAC / BNSF (2026-Q4)",
+  "licence": "Reference Benchmark",
+  "version": "2026-Q4",
+  "collected_at": "2026-10-01T00:00:00Z",
+  "last_updated": "2026-10-01T00:00:00Z",
+  "validated": true
+}

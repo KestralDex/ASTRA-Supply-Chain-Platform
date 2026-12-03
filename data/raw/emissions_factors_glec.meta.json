@@ -1,0 +1,13 @@
+{
+  "title": "GLEC v3.0 / ISO 14083 Emissions Factors",
+  "description": "Modal carbon intensity factors (g CO2e / tonne-km) for freight transport.",
+  "category": "Emissions",
+  "origin": "EXTERNAL",
+  "status": "VERIFIED",
+  "source": "GLEC Framework v3.0 / ISO 14083",
+  "licence": "Published Standard Reference",
+  "version": "v3.0",
+  "collected_at": "2026-10-01T00:00:00Z",
+  "last_updated": "2026-10-01T00:00:00Z",
+  "validated": true
+}

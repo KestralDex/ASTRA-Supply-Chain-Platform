@@ -1,0 +1,36 @@
+{
+  "model_name": "mirror_benchmark_suite",
+  "model_version": "v1.0",
+  "data_classification": "HISTORICAL_DEMONSTRATION_NOT_MERCHANT_DATA",
+  "dataset_sha256": "994b3c8d24049cc46bf20e8161fedece9a9b95376cc0dc929921d76cf6b9bc0d",
+  "split": {
+    "strategy": "chronological_80_20_order_date",
+    "n_train": 144415,
+    "n_test": 36104,
+    "train_date_range": {
+      "min": "2015-01-01T00:00:00",
+      "max": "2017-04-22T15:17:00"
+    },
+    "test_date_range": {
+      "min": "2017-04-22T15:17:00",
+      "max": "2018-01-31T23:38:00"
+    }
+  },
+  "features": [
+    "Shipping Mode",
+    "Type",
+    "Market",
+    "Customer Segment",
+    "Category Name",
+    "Department Name",
+    "Order Item Quantity",
+    "Order Item Product Price",
+    "Order Item Discount Rate"
+  ],
+  "leaked_results_note": "Leaked row in mirror_benchmark is diagnostic only.",
+  "reproducibility_max_abs_diff": 4.5e-07,
+  "limits": [
+    "Evaluates historical 2015-2018 DataCo records only.",
+    "Row-level chronological 80/20 split preserves exact compatibility with v1 (1 Order Id straddles boundary)."
+  ]
+}

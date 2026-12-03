@@ -29,19 +29,29 @@ from src.api.auth import (
     set_session_cookie,
 )
 from src.api.schemas import (
+    AuralisScoreRequest,
+    AuralisScoreResponse,
     AuthUserResponse,
     CascadeSimulationRequest,
     CascadeSimulationResponse,
     DatasetCatalogItem,
+    DemandForecastResponse,
+    DurationPredictResponse,
     EdaSummaryResponse,
     FeatureExplanation,
+    FraudScoreRequest,
+    FraudScoreResponse,
     GovernanceApproveRequest,
     GovernanceComplianceResponse,
     GovernanceLedgerEntry,
     GovernanceLedgerResponse,
     GroupRateRow,
+    HaloGeofenceResponse,
     HealthResponse,
     IntelligenceCatalogResponse,
+    IntelligenceModelsSummaryResponse,
+    LatticeRouteRequest,
+    LatticeRouteResponse,
     LeakageComparison,
     LeakageMetricSet,
     LoginRequest,
@@ -49,24 +59,43 @@ from src.api.schemas import (
     RiskPredictRequest,
     RiskPredictResponse,
     SignupRequest,
+    VerdantCarbonRequest,
+    VerdantCarbonResponse,
 )
 from src.context.disruption import (
     DisruptionCategory,
     DisruptionEvent,
     DisruptionSeverity,
 )
+from src.context.weather_feed import WeatherHazardAdapter
 from src.data.astra_explorer_data import (
     aggregate as explorer_aggregate,
     load as load_explorer_datasets,
     records as explorer_records,
     snapshot as explorer_snapshot,
 )
+from src.data.carbon_loader import CarbonEmissionsRegistry
+from src.data.dataco import HISTORICAL_DATA_NOTICE
+from src.data.merchant_store import (
+    aggregate_merchant_records,
+    get_merchant_profile,
+    ingest_merchant_csv,
+    list_merchant_profiles,
+    list_sync_logs,
+    query_merchant_records,
+    resolve_tenant_id,
+)
 from src.data.market_discovery import build_market_discovery_payload
+from src.forecasting.demand import load_flux_runtime, query_demand_forecast
+from src.network.loader import resolve_twin_graph
+from src.utils.exceptions import DataValidationError
 from src.data.eda_helpers import group_rate_table
 from src.data.loaders import load_csv
 from src.network.models import GeoCoordinate
 from src.optimization.models import StrategyProfileName
 from src.optimization.recovery import RecoveryOptimizer
+from src.risk.sentry import load_sentry_runtime, score_fraud_review
+from src.risk.tempo import load_tempo_runtime, predict_tempo
 from src.risk.train import (
     ALL_FEATURES,
     TARGET_COLUMN,
@@ -78,11 +107,14 @@ from src.risk.train import (
     predict_risk,
     train as train_risk_pipeline,
 )
+from src.risk.wink import load_wink_runtime, predict_wink
+from src.simulation.auralis import score_hazard_exposure
 from src.simulation.cascade import CascadingEngine
 from tests.fixtures.synthetic_network import create_demo_supply_chain
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 MODELS_DIR = PROJECT_ROOT / "models"
+ARTIFACTS_DIR = PROJECT_ROOT / "artifacts"
 MODEL_PATH = MODELS_DIR / "risk_random_forest_v1.joblib"
 METADATA_PATH = MODELS_DIR / "risk_random_forest_v1.json"
 DEFAULT_DATASET_PATH = PROJECT_ROOT / "data" / "raw" / "DataCo_sample_100.csv"
@@ -129,6 +161,35 @@ def _get_model_metadata() -> dict[str, Any]:
 @lru_cache(maxsize=1)
 def _get_risk_pipeline():
     return load_model_artifact(MODEL_PATH)
+
+
+@lru_cache(maxsize=1)
+def _get_wink_runtime():
+    return load_wink_runtime()
+
+
+@lru_cache(maxsize=1)
+def _get_tempo_runtime():
+    return load_tempo_runtime()
+
+
+@lru_cache(maxsize=1)
+def _get_flux_runtime():
+    return load_flux_runtime()
+
+
+@lru_cache(maxsize=1)
+def _get_sentry_runtime():
+    return load_sentry_runtime()
+
+
+def _load_json_safe(path: Path) -> dict[str, Any]:
+    if not path.is_file():
+        return {}
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except Exception:
+        return {}
 
 
 def _resolve_dataset_path() -> Path:
@@ -302,13 +363,18 @@ def _compute_leakage_comparison() -> LeakageComparison:
 
 @app.get("/api/health", response_model=HealthResponse, tags=["System"])
 def health_check() -> HealthResponse:
-    metadata = _get_model_metadata()
+    metadata = dict(_get_model_metadata())
     model_loaded = False
     try:
         _get_risk_pipeline()
         model_loaded = True
     except Exception:
         model_loaded = False
+
+    wink_rt = _get_wink_runtime()
+    if wink_rt is not None and wink_rt.card.get("promoted", False):
+        metadata["active_wink_version"] = wink_rt.bundle.get("model_version", "v2.0-wink-hgb")
+        metadata["wink_v2_card"] = wink_rt.card
 
     dataset_available = False
     dataset_path_str = str(DEFAULT_DATASET_PATH.relative_to(PROJECT_ROOT))
@@ -341,10 +407,24 @@ def health_check() -> HealthResponse:
 )
 def risk_predict(payload: RiskPredictRequest) -> RiskPredictResponse:
     try:
+        order_dict = payload.model_dump(by_alias=True, exclude_none=True)
+        wink_rt = _get_wink_runtime()
+        if wink_rt is not None and wink_rt.card.get("promoted", False):
+            w_pred = predict_wink(wink_rt, order_dict)
+            return RiskPredictResponse(
+                late_delivery_probability=float(w_pred["late_delivery_probability"]),
+                predicted_class=int(w_pred["predicted_class"]),
+                risk_tier=w_pred["risk_tier"],
+                model_version=str(w_pred["model_version"]),
+                threshold_note=str(w_pred["threshold_note"]),
+                feature_explanations=[
+                    FeatureExplanation(**fe) for fe in w_pred["feature_explanations"][:6]
+                ],
+            )
+
         pipeline = _get_risk_pipeline()
         metadata = _get_model_metadata()
         model_version = str(metadata.get("model_version", "v1.0-milestone3"))
-        order_dict = payload.model_dump(by_alias=True)
         pred = predict_risk(pipeline, order_dict, model_version=model_version)
         explanations = _compute_feature_explanations(
             pipeline, order_dict, pred.late_delivery_probability
@@ -366,19 +446,11 @@ def risk_predict(payload: RiskPredictRequest) -> RiskPredictResponse:
         raise HTTPException(status_code=500, detail="Risk prediction failed.") from exc
 
 
-@app.get(
-    "/api/eda/summary",
-    response_model=EdaSummaryResponse,
-    tags=["Data Explorer"],
-    dependencies=[Depends(require_authenticated_user)],
-)
-def eda_summary(
-    limit: int = Query(default=50, ge=5, le=200),
-) -> EdaSummaryResponse:
-    try:
-        df, path = _get_dataset()
-    except Exception as exc:
-        raise HTTPException(status_code=503, detail="Dataset unavailable.") from exc
+@lru_cache(maxsize=2)
+def _compute_dataco_summary_stats(path_str: str, mtime_ns: int) -> dict[str, Any]:
+    """Compute and cache heavy DataCo summary metrics keyed by dataset path and mtime."""
+    del path_str, mtime_ns
+    df, path = _get_dataset()
 
     late_count = int(df[TARGET_COLUMN].sum())
     total_rows = int(len(df))
@@ -394,6 +466,15 @@ def eda_summary(
         "min": dates.min().isoformat() if not dates.empty else "",
         "max": dates.max().isoformat() if not dates.empty else "",
     }
+    catalog_date_range = (
+        f"{dates.min().strftime('%Y-%m-%d')} to {dates.max().strftime('%Y-%m-%d')}"
+        if not dates.empty
+        else "Unavailable"
+    )
+
+    total_cells = df.shape[0] * df.shape[1]
+    non_null_cells = int(df.notna().sum().sum()) if total_cells > 0 else 0
+    completeness_pct = round((non_null_cells / total_cells) * 100.0, 1) if total_cells else 0.0
 
     def _to_rows(col: str) -> list[GroupRateRow]:
         tbl = group_rate_table(df, col, TARGET_COLUMN, min_count_warning_threshold=15)
@@ -433,17 +514,52 @@ def eda_summary(
         "Late_delivery_risk",
     ]
     available_cols = [c for c in preview_cols if c in df.columns]
-    sample_orders = df[available_cols].head(limit).fillna("").to_dict(orient="records")
+    sample_orders_max = df[available_cols].head(200).fillna("").to_dict(orient="records")
+
+    return {
+        "dataset_name": path.name,
+        "total_rows": total_rows,
+        "late_delivery_count": late_count,
+        "late_delivery_rate": late_rate,
+        "avg_order_value_usd": avg_val,
+        "date_range": date_range,
+        "catalog_date_range": catalog_date_range,
+        "completeness_pct": completeness_pct,
+        "last_ingested_utc": _file_mtime_iso(path),
+        "distributions": distributions,
+        "sample_orders_max": sample_orders_max,
+    }
+
+
+def _get_dataco_summary_stats() -> dict[str, Any]:
+    _, path = _get_dataset()
+    mtime_ns = path.stat().st_mtime_ns if path.is_file() else 0
+    return _compute_dataco_summary_stats(str(path), mtime_ns)
+
+
+@app.get(
+    "/api/eda/summary",
+    response_model=EdaSummaryResponse,
+    tags=["Data Explorer"],
+    dependencies=[Depends(require_authenticated_user)],
+)
+def eda_summary(
+    limit: int = Query(default=50, ge=5, le=200),
+) -> EdaSummaryResponse:
+    try:
+        stats = _get_dataco_summary_stats()
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail="Dataset unavailable.") from exc
 
     return EdaSummaryResponse(
-        dataset_name=path.name,
-        total_rows=total_rows,
-        late_delivery_count=late_count,
-        late_delivery_rate=late_rate,
-        avg_order_value_usd=avg_val,
-        date_range=date_range,
-        distributions=distributions,
-        sample_orders=sample_orders,
+        dataset_name=stats["dataset_name"],
+        total_rows=stats["total_rows"],
+        late_delivery_count=stats["late_delivery_count"],
+        late_delivery_rate=stats["late_delivery_rate"],
+        avg_order_value_usd=stats["avg_order_value_usd"],
+        date_range=stats["date_range"],
+        distributions=stats["distributions"],
+        sample_orders=stats["sample_orders_max"][:limit],
         leakage_comparison=_compute_leakage_comparison(),
     )
 
@@ -454,24 +570,36 @@ def _file_mtime_iso(path: Path) -> str | None:
     return datetime.fromtimestamp(path.stat().st_mtime, tz=timezone.utc).isoformat()
 
 
+@lru_cache(maxsize=8)
+def _cached_csv_records(path_str: str, mtime_ns: int) -> list[dict[str, Any]]:
+    del mtime_ns
+    df = pd.read_csv(path_str)
+    return df.fillna("").to_dict(orient="records")
+
+
 def _safe_read_csv_records(path: Path) -> list[dict[str, Any]]:
     if not path.is_file():
         return []
     try:
-        df = pd.read_csv(path)
-        return df.fillna("").to_dict(orient="records")
+        return _cached_csv_records(str(path), path.stat().st_mtime_ns)
     except Exception:
         return []
+
+
+@lru_cache(maxsize=8)
+def _cached_geojson_features(path_str: str, mtime_ns: int) -> list[dict[str, Any]]:
+    del mtime_ns
+    with Path(path_str).open("r", encoding="utf-8") as f:
+        payload = json.load(f)
+    features = payload.get("features", [])
+    return features if isinstance(features, list) else []
 
 
 def _safe_read_geojson_features(path: Path) -> list[dict[str, Any]]:
     if not path.is_file():
         return []
     try:
-        with path.open("r", encoding="utf-8") as f:
-            payload = json.load(f)
-        features = payload.get("features", [])
-        return features if isinstance(features, list) else []
+        return _cached_geojson_features(str(path), path.stat().st_mtime_ns)
     except Exception:
         return []
 
@@ -490,7 +618,7 @@ def get_intelligence_catalog() -> IntelligenceCatalogResponse:
     freight_path = raw_dir / "freight_rate_benchmarks.csv"
     glec_path = raw_dir / "emissions_factors_glec.csv"
 
-    twin = create_demo_supply_chain()
+    twin, _ = resolve_twin_graph("demo_12")
     twin_nodes = twin.get_all_nodes()
     twin_lanes = twin.get_all_lanes()
     twin_shipments = twin.get_all_shipments()
@@ -506,16 +634,12 @@ def get_intelligence_catalog() -> IntelligenceCatalogResponse:
     dataco_mtime = None
     dataco_range = "Unavailable"
     try:
-        df, dpath = _get_dataset()
-        dataco_rows = int(len(df))
-        dataco_path_name = dpath.name
-        dataco_mtime = _file_mtime_iso(dpath)
-        total_cells = df.shape[0] * df.shape[1]
-        non_null_cells = int(df.notna().sum().sum()) if total_cells > 0 else 0
-        dataco_completeness = round((non_null_cells / total_cells) * 100.0, 1) if total_cells else 0.0
-        dates = pd.to_datetime(df["order date (DateOrders)"], errors="coerce").dropna()
-        if not dates.empty:
-            dataco_range = f"{dates.min().strftime('%Y-%m-%d')} to {dates.max().strftime('%Y-%m-%d')}"
+        stats = _get_dataco_summary_stats()
+        dataco_rows = stats["total_rows"]
+        dataco_path_name = stats["dataset_name"]
+        dataco_mtime = stats["last_ingested_utc"]
+        dataco_completeness = stats["completeness_pct"]
+        dataco_range = stats["catalog_date_range"]
     except Exception:
         pass
 
@@ -775,11 +899,21 @@ def get_intelligence_catalog() -> IntelligenceCatalogResponse:
     tags=["Digital Twin"],
     dependencies=[Depends(require_authenticated_user)],
 )
-def get_network_twin() -> NetworkTwinResponse:
-    twin = create_demo_supply_chain()
+def get_network_twin(
+    graph: str = Query(
+        default="demo_12",
+        description="Graph fixture selector: 'demo_12' (12-node demo) or 'enterprise_21' (21-node enterprise).",
+    ),
+) -> NetworkTwinResponse:
+    try:
+        twin, graph_label = resolve_twin_graph(graph)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
     metrics = asdict(twin.compute_network_metrics())
     return NetworkTwinResponse(
         name=twin.name,
+        graph_id="enterprise_21" if "21-node" in graph_label else "demo_12",
+        graph_used=graph_label,
         metrics=metrics,
         nodes=[n.to_dict() for n in twin.get_all_nodes()],
         lanes=[l.to_dict() for l in twin.get_all_lanes()],
@@ -1087,18 +1221,142 @@ def _get_explorer_datasets() -> dict[str, Any]:
 @app.get(
     "/api/explorer",
     tags=["Data Explorer"],
-    dependencies=[Depends(require_authenticated_user)],
 )
-def get_explorer_snapshot() -> dict[str, Any]:
-    """Return dataset profiles, telemetry, geography, and declared relationships."""
-    datasets = _get_explorer_datasets()
-    return explorer_snapshot(datasets)
+def get_explorer_snapshot(
+    claims: dict[str, Any] = Depends(require_authenticated_user),
+) -> dict[str, Any]:
+    """Return tenant-isolated merchant datasets + shared demo/external profiles."""
+    tenant_id = resolve_tenant_id(claims)
+    merchant_profiles = list_merchant_profiles(tenant_id)
+    shared_snap = explorer_snapshot(_get_explorer_datasets())
+
+    # Merchant datasets come first (priority order), followed by shared demo/external
+    merchant_ids = {p["id"] for p in merchant_profiles}
+    shared_profiles = [p for p in shared_snap["datasets"] if p["id"] not in merchant_ids]
+    all_profiles = merchant_profiles + shared_profiles
+
+    by_origin: dict[str, int] = {}
+    for p in all_profiles:
+        orig = p["origin"]
+        by_origin[orig] = by_origin.get(orig, 0) + int(p["record_count"])
+
+    sources = {
+        p["provenance"]["source"]
+        for p in all_profiles
+        if p.get("provenance", {}).get("source")
+    }
+    synced = [
+        p["provenance"]["last_updated"]
+        for p in all_profiles
+        if p.get("provenance", {}).get("last_updated")
+    ]
+    scored = [
+        (p["quality"]["completeness_pct"], p["record_count"])
+        for p in all_profiles
+        if p.get("quality", {}).get("completeness_pct") is not None
+    ]
+    total_weight = sum(n for _, n in scored)
+    weighted_completeness = (
+        round(sum(c * n for c, n in scored) / total_weight, 2) if total_weight else None
+    )
+
+    return {
+        "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "telemetry": {
+            "datasets": len(all_profiles),
+            "records": sum(int(p["record_count"]) for p in all_profiles),
+            "connected_sources": len(sources),
+            "completeness_pct": weighted_completeness,
+            "last_sync": max(synced) if synced else None,
+            "records_by_origin": by_origin,
+        },
+        "datasets": all_profiles,
+        "geography": shared_snap["geography"],
+        "relationships": shared_snap["relationships"],
+    }
+
+
+def _parse_upload_payload(content_type: str, body: bytes) -> tuple[str, bytes, dict[str, str | None]]:
+    """Parse multipart/form-data or application/json upload without external deps."""
+    if "application/json" in content_type:
+        payload = json.loads(body.decode("utf-8"))
+        filename = str(payload.get("filename") or "upload.csv")
+        csv_text = str(payload.get("csv_content") or "")
+        meta = {
+            "title": payload.get("title"),
+            "entity_type": payload.get("entity_type"),
+            "source": payload.get("source"),
+            "source_url": payload.get("source_url"),
+            "licence": payload.get("licence"),
+            "date_column": payload.get("date_column"),
+        }
+        return filename, csv_text.encode("utf-8"), meta
+
+    if "multipart/form-data" in content_type:
+        from email.parser import BytesParser
+        from email.policy import default as email_default
+
+        raw_msg = f"Content-Type: {content_type}\r\nMIME-Version: 1.0\r\n\r\n".encode("latin-1") + body
+        msg = BytesParser(policy=email_default).parsebytes(raw_msg)
+        filename = "upload.csv"
+        file_bytes = b""
+        meta: dict[str, str | None] = {}
+        for part in msg.iter_parts():
+            name = part.get_param("name", header="content-disposition")
+            if not name:
+                continue
+            part_filename = part.get_filename()
+            part_payload = part.get_payload(decode=True) or b""
+            if name == "file" or part_filename:
+                filename = part_filename or filename
+                file_bytes = part_payload
+            else:
+                val = part_payload.decode("utf-8", errors="replace").strip()
+                meta[name] = val or None
+        return filename, file_bytes, meta
+
+    raise HTTPException(status_code=415, detail="Expected multipart/form-data or application/json.")
+
+
+@app.post("/api/explorer/upload", tags=["Data Explorer"])
+async def upload_merchant_csv(
+    request: Request,
+    claims: dict[str, Any] = Depends(require_authenticated_user),
+) -> dict[str, Any]:
+    """Ingest a merchant CSV for the authenticated tenant only."""
+    tenant_id = resolve_tenant_id(claims)
+    content_type = request.headers.get("content-type", "")
+    body = await request.body()
+    filename, file_bytes, meta = _parse_upload_payload(content_type, body)
+    try:
+        return ingest_merchant_csv(
+            tenant_id=tenant_id,
+            filename=filename,
+            raw_bytes=file_bytes,
+            title=meta.get("title"),
+            entity_type=meta.get("entity_type"),
+            source=meta.get("source"),
+            source_url=meta.get("source_url"),
+            licence=meta.get("licence"),
+            date_column=meta.get("date_column"),
+        )
+    except DataValidationError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.get("/api/explorer/sync-logs", tags=["Data Explorer"])
+def get_explorer_sync_logs(
+    limit: int = Query(default=20, ge=1, le=100),
+    claims: dict[str, Any] = Depends(require_authenticated_user),
+) -> dict[str, Any]:
+    """Return recent ingestion sync logs for the authenticated tenant."""
+    tenant_id = resolve_tenant_id(claims)
+    return {"tenant_id": tenant_id, "logs": list_sync_logs(tenant_id, limit=limit)}
 
 
 @app.get(
     "/api/records",
     tags=["Data Explorer"],
-    dependencies=[Depends(require_authenticated_user)],
 )
 def get_explorer_records(
     request: Request,
@@ -1110,16 +1368,32 @@ def get_explorer_records(
     search: str = Query(default=""),
     start: str | None = Query(default=None),
     end: str | None = Query(default=None),
+    claims: dict[str, Any] = Depends(require_authenticated_user),
 ) -> dict[str, Any]:
     """Return paginated, filtered, and sorted records for a dataset."""
-    datasets = _get_explorer_datasets()
-    if dataset not in datasets:
-        raise HTTPException(status_code=404, detail=f"Unknown dataset: {dataset}")
+    tenant_id = resolve_tenant_id(claims)
     filters = {
         k[2:]: v
         for k, v in request.query_params.items()
         if k.startswith("f.") and v != ""
     }
+    if get_merchant_profile(tenant_id, dataset) is not None:
+        return query_merchant_records(
+            tenant_id,
+            dataset,
+            page=page,
+            size=size,
+            sort=sort,
+            descending=desc == "1",
+            filters=filters,
+            search=search,
+            start=start,
+            end=end,
+        )
+
+    datasets = _get_explorer_datasets()
+    if dataset not in datasets:
+        raise HTTPException(status_code=404, detail=f"Unknown dataset: {dataset}")
     return explorer_records(
         datasets[dataset],
         page=page,
@@ -1136,7 +1410,6 @@ def get_explorer_records(
 @app.get(
     "/api/aggregate",
     tags=["Data Explorer"],
-    dependencies=[Depends(require_authenticated_user)],
 )
 def get_explorer_aggregate(
     request: Request,
@@ -1148,16 +1421,35 @@ def get_explorer_aggregate(
     search: str = Query(default=""),
     start: str | None = Query(default=None),
     end: str | None = Query(default=None),
+    claims: dict[str, Any] = Depends(require_authenticated_user),
 ) -> dict[str, Any]:
     """Aggregate a dataset by dimension and optional numeric measure."""
-    datasets = _get_explorer_datasets()
-    if dataset not in datasets:
-        raise HTTPException(status_code=404, detail=f"Unknown dataset: {dataset}")
+    tenant_id = resolve_tenant_id(claims)
     filters = {
         k[2:]: v
         for k, v in request.query_params.items()
         if k.startswith("f.") and v != ""
     }
+    if get_merchant_profile(tenant_id, dataset) is not None:
+        try:
+            return aggregate_merchant_records(
+                tenant_id,
+                dataset,
+                dimension=dimension,
+                measure=measure,
+                how=agg,
+                limit=limit,
+                filters=filters,
+                search=search,
+                start=start,
+                end=end,
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    datasets = _get_explorer_datasets()
+    if dataset not in datasets:
+        raise HTTPException(status_code=404, detail=f"Unknown dataset: {dataset}")
     try:
         return explorer_aggregate(
             datasets[dataset],
@@ -1202,4 +1494,225 @@ def get_market_discovery(
         origin=origin,
         destination=destination,
         product=product,
+    )
+
+
+# -----------------------------------------------------------------------------
+# ASTRA Intelligence Model Suite Endpoints
+# (TEMPO, FLUX, SENTRY, LATTICE, HALO, AURALIS, VERDANT, Evaluation Summary)
+# -----------------------------------------------------------------------------
+
+
+@app.post(
+    "/api/duration/predict",
+    response_model=DurationPredictResponse,
+    tags=["Risk Intelligence"],
+    dependencies=[Depends(require_authenticated_user)],
+)
+def duration_predict(payload: RiskPredictRequest) -> DurationPredictResponse:
+    """TEMPO: Predict shipping duration in days (point + P10/P50/P90) at order time."""
+    rt = _get_tempo_runtime()
+    if rt is None:
+        raise HTTPException(
+            status_code=503,
+            detail="TEMPO duration model artifact (models/tempo_duration_v1.joblib) not found.",
+        )
+    try:
+        order_dict = payload.model_dump(by_alias=True, exclude_none=True)
+        res = predict_tempo(rt, order_dict)
+        return DurationPredictResponse(**res)
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Duration prediction failed: {exc}") from exc
+
+
+@app.get(
+    "/api/forecast/demand",
+    response_model=DemandForecastResponse,
+    tags=["Demand Intelligence"],
+    dependencies=[Depends(require_authenticated_user)],
+)
+def forecast_demand(
+    category: str | None = Query(default=None, description="DataCo Category Name filter"),
+    market: str | None = Query(default=None, description="DataCo Market filter"),
+) -> DemandForecastResponse:
+    """FLUX: Serve historical weekly quantity + 1-8 week P10/P50/P90 demonstration forecast."""
+    rt = _get_flux_runtime()
+    if rt is None:
+        raise HTTPException(
+            status_code=503,
+            detail="FLUX demand forecast artifact (models/flux_demand_v1.joblib) not found.",
+        )
+    res = query_demand_forecast(rt, category=category, market=market)
+    return DemandForecastResponse(**res)
+
+
+@app.post(
+    "/api/fraud/score",
+    response_model=FraudScoreResponse,
+    tags=["Risk Intelligence"],
+    dependencies=[Depends(require_authenticated_user)],
+)
+def fraud_score(payload: FraudScoreRequest) -> FraudScoreResponse:
+    """SENTRY: Advisory human-review triage flag for suspected fraud (never auto-rejects)."""
+    rt = _get_sentry_runtime()
+    if rt is None:
+        raise HTTPException(
+            status_code=503,
+            detail="SENTRY fraud model artifact (models/sentry_fraud_v1.joblib) not found.",
+        )
+    try:
+        order_dict = payload.model_dump(by_alias=True, exclude_none=True)
+        res = score_fraud_review(rt, order_dict)
+        return FraudScoreResponse(**res)
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Fraud scoring failed: {exc}") from exc
+
+
+@app.post(
+    "/api/network/route",
+    response_model=LatticeRouteResponse,
+    tags=["Digital Twin"],
+    dependencies=[Depends(require_authenticated_user)],
+)
+def network_route(req: LatticeRouteRequest) -> LatticeRouteResponse:
+    """LATTICE: Dijkstra shortest path by time, cost, or CO2e with node/lane exclusions."""
+    try:
+        twin, graph_label = resolve_twin_graph(req.graph_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    path_res = twin.find_shortest_path(
+        req.origin_node_id,
+        req.destination_node_id,
+        weight_attribute=req.weight_by,
+        excluded_nodes=set(req.excluded_nodes),
+        excluded_lanes=set(req.excluded_lanes),
+    )
+    upstream = sorted(twin.get_upstream_dependencies(req.destination_node_id))
+    downstream = sorted(twin.get_downstream_impact(req.origin_node_id))
+
+    return LatticeRouteResponse(
+        graph_id="enterprise_21" if "21-node" in graph_label else "demo_12",
+        graph_used=graph_label,
+        origin_node_id=req.origin_node_id,
+        destination_node_id=req.destination_node_id,
+        weight_by=req.weight_by,
+        reachable=path_res is not None,
+        node_path=path_res[0] if path_res else [],
+        lane_path=path_res[1] if path_res else [],
+        total_weight=round(path_res[2], 4) if path_res else None,
+        upstream_dependencies_dest=upstream,
+        downstream_reach_origin=downstream,
+        data_label="SYNTHETIC_DEMO",
+    )
+
+
+@app.get(
+    "/api/hazards/geofence",
+    response_model=HaloGeofenceResponse,
+    tags=["Digital Twin"],
+    dependencies=[Depends(require_authenticated_user)],
+)
+def hazards_geofence(
+    graph: str = Query(default="demo_12", description="Graph fixture: demo_12 or enterprise_21"),
+) -> HaloGeofenceResponse:
+    """HALO: Point-in-polygon and Haversine geofencing across twin nodes."""
+    try:
+        twin, graph_label = resolve_twin_graph(graph)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    adapter = WeatherHazardAdapter()
+    alerts_out: list[dict[str, Any]] = []
+    matches_out: list[dict[str, Any]] = []
+    for alert in adapter.alerts:
+        alerts_out.append({
+            "alert_id": alert.alert_id,
+            "event_type": alert.event_type,
+            "severity": alert.severity,
+            "headline": alert.headline,
+            "geometry_type": alert.geometry_type,
+            "delay_hours": alert.delay_hours,
+            "radius_km": alert.radius_km,
+        })
+        for match in adapter.geofence_nodes_detailed(alert, twin):
+            matches_out.append(asdict(match))
+
+    return HaloGeofenceResponse(
+        graph_id="enterprise_21" if "21-node" in graph_label else "demo_12",
+        graph_used=graph_label,
+        data_label="SYNTHETIC_DEMO",
+        alerts=alerts_out,
+        matches=matches_out,
+    )
+
+
+@app.post(
+    "/api/simulation/auralis",
+    response_model=AuralisScoreResponse,
+    tags=["Scenario Lab"],
+    dependencies=[Depends(require_authenticated_user)],
+)
+def simulation_auralis(req: AuralisScoreRequest) -> AuralisScoreResponse:
+    """AURALIS: Transparent disruption exposure ranking (HALO -> LATTICE -> CascadingEngine -> WINK -> HELM)."""
+    try:
+        res = score_hazard_exposure(
+            graph_id=req.graph_id,
+            hazard_id=req.hazard_id,
+            fallback_node_id=req.fallback_node_id,
+            preferred_profile=req.preferred_profile,
+            shipment_wink_inputs=req.shipment_wink_inputs,
+        )
+        return AuralisScoreResponse(**res)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"AURALIS exposure ranking failed: {exc}") from exc
+
+
+@app.post(
+    "/api/carbon/calculate",
+    response_model=VerdantCarbonResponse,
+    tags=["Carbon & ESG"],
+    dependencies=[Depends(require_authenticated_user)],
+)
+def carbon_calculate(req: VerdantCarbonRequest) -> VerdantCarbonResponse:
+    """VERDANT: Exact GLEC Framework v3.0 carbon calculation (never guesses unmapped modes)."""
+    try:
+        reg = CarbonEmissionsRegistry.get_instance()
+        res = reg.calculate_lane_carbon_detailed(
+            req.transport_mode,
+            req.distance_km,
+            quantity_units=req.quantity_units,
+            weight_tonnes=req.weight_tonnes,
+            sub_mode=req.sub_mode,
+        )
+        return VerdantCarbonResponse(**res)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.get(
+    "/api/intelligence/models",
+    response_model=IntelligenceModelsSummaryResponse,
+    tags=["Intelligence Layer"],
+    dependencies=[Depends(require_authenticated_user)],
+)
+def get_intelligence_models_summary() -> IntelligenceModelsSummaryResponse:
+    """Serve verified evaluation summaries, cards, and limitations across all ASTRA Intelligence models."""
+    m = ARTIFACTS_DIR / "metrics"
+    return IntelligenceModelsSummaryResponse(
+        generated_at_utc=datetime.now(timezone.utc).isoformat(),
+        historical_data_notice=HISTORICAL_DATA_NOTICE,
+        models={
+            "mirror": _load_json_safe(m / "mirror" / "mirror_benchmark.json"),
+            "wink": _load_json_safe(m / "wink" / "wink_evaluation.json"),
+            "tempo": _load_json_safe(m / "tempo" / "tempo_evaluation.json"),
+            "flux": _load_json_safe(m / "flux" / "flux_evaluation.json"),
+            "sentry": _load_json_safe(m / "sentry" / "sentry_evaluation.json"),
+            "ledger": _load_json_safe(m / "ledger" / "ledger_evaluation.json"),
+            "cohort": _load_json_safe(m / "cohort" / "cohort_evaluation.json"),
+            "pulse": _load_json_safe(m / "pulse" / "pulse_evaluation.json"),
+            "compass": _load_json_safe(m / "compass" / "compass_evaluation.json"),
+        },
     )

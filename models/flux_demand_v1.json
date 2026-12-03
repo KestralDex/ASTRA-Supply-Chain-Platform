@@ -1,0 +1,193 @@
+{
+  "model_name": "astra_flux_demand_forecast",
+  "model_version": "v1.0-flux",
+  "training_timestamp": "2026-12-03T01:37:00.799042+00:00",
+  "historical_demonstration": true,
+  "data_classification": "HISTORICAL_DEMONSTRATION_NOT_MERCHANT_DATA",
+  "dataset": "DataCoSupplyChainDataset.csv",
+  "dataset_sha256": "994b3c8d24049cc46bf20e8161fedece9a9b95376cc0dc929921d76cf6b9bc0d",
+  "last_observed_date": "2018-01-22",
+  "diagnostics": {
+    "raw_weeks_total": 162,
+    "full_weeks_used": 160,
+    "full_week_range": {
+      "min": "2015-01-05",
+      "max": "2018-01-22"
+    },
+    "partial_weeks_excluded": [
+      {
+        "week_start": "2014-12-29",
+        "n_days": 4,
+        "qty": 1511
+      },
+      {
+        "week_start": "2018-01-29",
+        "n_days": 3,
+        "qty": 205
+      }
+    ],
+    "missing_interior_weeks": [],
+    "regime_shift_2017_10": {
+      "pre_2017_10_mean_weekly_qty": 2616.1,
+      "post_2017_10_mean_weekly_qty": 485.5,
+      "pct_level_change": -81.4,
+      "pre_2017_10_unique_categories": 32,
+      "post_2017_10_unique_categories": 30,
+      "note": "Markets rotate across 2015-2018 in DataCo; after 2017-11-06 only Pacific Asia remains active."
+    },
+    "sparsity_handling": {
+      "raw_category_market_series": 162,
+      "kept_individual_series": 82,
+      "sparse_series_pooled_into_other": 80,
+      "dropped_pooled_buckets_below_min_weeks": [
+        "OTHER_POOLED__LATAM",
+        "OTHER_POOLED__Pacific Asia"
+      ],
+      "final_forecast_series_including_global": 86,
+      "rule": "Category x Market series with >= 30 active weeks kept individually; sparser series pooled into OTHER_POOLED x Market (dropped if < 20 active weeks)."
+    }
+  },
+  "backtest_summary": {
+    "n_rolling_origins": 12,
+    "horizons": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "total_series_evaluated": 86,
+    "baseline_wins_count": 37,
+    "ml_or_ses_wins_count": 49,
+    "overall_by_method": [
+      {
+        "method": "exp_smoothing",
+        "n_forecasts": 8160,
+        "wape": 0.6347,
+        "mase": 1.1502,
+        "mae": 14.557,
+        "bias": 2.869,
+        "interval_coverage_80": 0.8703
+      },
+      {
+        "method": "global_hgb",
+        "n_forecasts": 8160,
+        "wape": 0.9394,
+        "mase": 1.7024,
+        "mae": 21.546,
+        "bias": -21.497,
+        "interval_coverage_80": 0.9417
+      },
+      {
+        "method": "last_value",
+        "n_forecasts": 8160,
+        "wape": 0.6022,
+        "mase": 1.0913,
+        "mae": 13.811,
+        "bias": 2.733,
+        "interval_coverage_80": 0.8886
+      },
+      {
+        "method": "ma4",
+        "n_forecasts": 8160,
+        "wape": 0.8514,
+        "mase": 1.5429,
+        "mae": 19.527,
+        "bias": 3.879,
+        "interval_coverage_80": 0.8488
+      },
+      {
+        "method": "seasonal_naive",
+        "n_forecasts": 8160,
+        "wape": 2.2846,
+        "mase": 4.1401,
+        "mae": 52.396,
+        "bias": 7.978,
+        "interval_coverage_80": 0.826
+      }
+    ],
+    "selected_by_horizon": [
+      {
+        "horizon_week": 1,
+        "n_forecasts": 1032,
+        "wape": 0.1172,
+        "mase": 0.4354,
+        "mae": 5.979,
+        "bias": -2.845,
+        "interval_coverage_80": 0.9244
+      },
+      {
+        "horizon_week": 2,
+        "n_forecasts": 1032,
+        "wape": 0.136,
+        "mase": 0.4999,
+        "mae": 6.865,
+        "bias": -2.315,
+        "interval_coverage_80": 0.9138
+      },
+      {
+        "horizon_week": 3,
+        "n_forecasts": 1032,
+        "wape": 0.2628,
+        "mase": 0.89,
+        "mae": 12.221,
+        "bias": 0.969,
+        "interval_coverage_80": 0.8847
+      },
+      {
+        "horizon_week": 4,
+        "n_forecasts": 1032,
+        "wape": 0.3519,
+        "mase": 1.1943,
+        "mae": 16.4,
+        "bias": 0.87,
+        "interval_coverage_80": 0.8769
+      },
+      {
+        "horizon_week": 5,
+        "n_forecasts": 1032,
+        "wape": 0.3345,
+        "mase": 1.1291,
+        "mae": 15.505,
+        "bias": 1.123,
+        "interval_coverage_80": 0.8915
+      },
+      {
+        "horizon_week": 6,
+        "n_forecasts": 1032,
+        "wape": 0.3485,
+        "mase": 1.1583,
+        "mae": 15.905,
+        "bias": 1.836,
+        "interval_coverage_80": 0.8973
+      },
+      {
+        "horizon_week": 7,
+        "n_forecasts": 1032,
+        "wape": 0.5047,
+        "mase": 1.5384,
+        "mae": 21.125,
+        "bias": 5.617,
+        "interval_coverage_80": 0.874
+      },
+      {
+        "horizon_week": 8,
+        "n_forecasts": 1032,
+        "wape": 0.5925,
+        "mase": 1.7971,
+        "mae": 24.678,
+        "bias": 5.823,
+        "interval_coverage_80": 0.8682
+      }
+    ]
+  },
+  "known_limitations": [
+    "Historical demonstration data (DataCo Global Supply Chain 2015-2018), not live merchant data.",
+    "DataCo ends 2018-01-31 and rotates Markets across time windows; only Pacific Asia remains active in the final months.",
+    "A sharp ~80% weekly volume drop occurred in Oct 2017 alongside a category mix change.",
+    "Where a simple baseline achieves lower or equal rolling-origin WAPE, FLUX serves that baseline instead of ML."
+  ]
+}

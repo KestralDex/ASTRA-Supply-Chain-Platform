@@ -10,8 +10,10 @@ RUN pip install --no-cache-dir -r requirements-api.txt
 
 COPY src/ ./src/
 COPY models/ ./models/
+COPY artifacts/ ./artifacts/
 COPY data/ ./data/
 COPY config/ ./config/
+COPY sql/ ./sql/
 COPY tests/__init__.py ./tests/__init__.py
 COPY tests/fixtures/ ./tests/fixtures/
 

@@ -1,0 +1,5 @@
+group,n_samples,actual_mean_days,predicted_mean_days,mae,rmse,interval_coverage_80
+Standard Class,21557,3.9923,4.0,1.1991,1.4151,1.0
+Second Class,7041,3.9808,4.0,1.1966,1.4125,1.0
+First Class,5550,2.0,2.0,0.0,0.0,1.0
+Same Day,1959,0.5329,0.5329,0.0,0.0,0.5329

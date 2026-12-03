@@ -1,0 +1,18 @@
+{
+  "model_name": "astra_pulse_weekly_monitor",
+  "model_version": "v1.0-pulse-mad",
+  "data_classification": "HISTORICAL_DEMONSTRATION_NOT_MERCHANT_DATA",
+  "dataset_sha256": "994b3c8d24049cc46bf20e8161fedece9a9b95376cc0dc929921d76cf6b9bc0d",
+  "methodology": {
+    "primary_detector": "Causal rolling median +/- 3.5*MAD (trailing 12 full weeks, past-only)",
+    "comparison_detector": "Causal IsolationForest(contamination=0.08, random_state=42) on past 12-24 weeks",
+    "accuracy_reported": false,
+    "reason_no_accuracy": "No ground-truth anomaly labels exist in DataCo; flags are statistical observations only, not causes."
+  },
+  "summary": {
+    "total_evaluated_week_market_metric_points": 404,
+    "unusual_mad_flags": 50,
+    "isolation_forest_flags": 31,
+    "overlap_mad_and_isolation_forest_weeks": 25
+  }
+}

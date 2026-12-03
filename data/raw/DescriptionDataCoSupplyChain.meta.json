@@ -1,0 +1,14 @@
+{
+  "title": "DataCo Field Dictionary",
+  "description": "Column definitions for the DataCo Supply Chain historical demonstration dataset.",
+  "category": "Documentation",
+  "origin": "DEMONSTRATION",
+  "status": "DERIVED",
+  "source": "DataCo Global Supply Chain Dataset",
+  "licence": "CC BY 4.0 (Historical Demo)",
+  "version": "1.0",
+  "collected_at": "2024-10-01T00:00:00Z",
+  "last_updated": "2024-10-01T00:00:00Z",
+  "tenant": "ASTRA Demo",
+  "validated": false
+}

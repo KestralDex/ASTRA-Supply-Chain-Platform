@@ -47,6 +47,9 @@ def load_enterprise_twin(json_path: Path | None = None) -> SupplyChainTwin:
         except ValueError:
             node_type = NodeType.SUPPLIER
 
+        cap = float(n.get("daily_capacity_units", n.get("capacity_per_day", 10000.0)))
+        inv = n.get("safety_stock_units")
+        demand = n.get("daily_demand_units")
         node = SupplyChainNode(
             node_id=n["node_id"],
             name=n.get("name", n["node_id"]),
@@ -58,7 +61,11 @@ def load_enterprise_twin(json_path: Path | None = None) -> SupplyChainTwin:
             country=n.get("country", "Unknown"),
             city=n.get("city", "Unknown"),
             region=n.get("country", "Unknown"),
-            operating_status=n.get("operating_status", "ACTIVE"),
+            capacity_per_day=cap,
+            current_inventory_units=float(inv) if inv is not None else None,
+            daily_demand_units=float(demand) if demand is not None else None,
+            safety_stock_units=float(inv) if inv is not None else None,
+            operating_status=n.get("operating_status", "OPERATIONAL"),
             data_source=DataSourceType.SYNTHETIC_DEMO,
         )
         twin.add_node(node)
@@ -93,3 +100,14 @@ def load_enterprise_twin(json_path: Path | None = None) -> SupplyChainTwin:
         len(twin.get_all_lanes()),
     )
     return twin
+
+
+def resolve_twin_graph(graph_id: str = "demo_12") -> tuple[SupplyChainTwin, str]:
+    """Resolve either the 12-node demo twin or the 21-node enterprise topology file."""
+    key = (graph_id or "demo_12").strip().lower()
+    if key in ("enterprise_21", "enterprise", "21-node enterprise", "21"):
+        return load_enterprise_twin(), "21-node enterprise"
+    if key in ("demo_12", "demo", "12-node demo", "12"):
+        from tests.fixtures.synthetic_network import create_demo_supply_chain
+        return create_demo_supply_chain(), "12-node demo"
+    raise ValueError(f"Unknown twin graph '{graph_id}'. Expected 'demo_12' or 'enterprise_21'.")

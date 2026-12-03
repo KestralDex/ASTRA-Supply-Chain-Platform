@@ -152,3 +152,105 @@ CREATE TABLE IF NOT EXISTS governance_review_ledger (
 
 CREATE INDEX IF NOT EXISTS idx_governance_reviewer ON governance_review_ledger(reviewer_user_id);
 CREATE INDEX IF NOT EXISTS idx_governance_tx ON governance_review_ledger(tx_id);
+
+-- ----------------------------------------------------------------------------
+-- 6. Tenant-Isolated Merchant Datasets & Records (Data Explorer)
+-- ----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS merchant_datasets (
+    tenant_id VARCHAR(128) NOT NULL,
+    dataset_id VARCHAR(128) NOT NULL,
+    title VARCHAR(255) NOT NULL,
+    description TEXT,
+    entity_type VARCHAR(64) NOT NULL DEFAULT 'other' CHECK (entity_type IN (
+        'orders', 'products', 'suppliers', 'inventory',
+        'purchase_orders', 'shipments', 'facilities', 'other'
+    )),
+    origin VARCHAR(32) NOT NULL DEFAULT 'MERCHANT' CHECK (origin IN (
+        'MERCHANT', 'EXTERNAL', 'DEMONSTRATION', 'UNCLASSIFIED'
+    )),
+    source VARCHAR(255) NOT NULL,
+    source_url TEXT,
+    licence VARCHAR(128) DEFAULT 'MERCHANT_OWNED',
+    verification_status VARCHAR(32) DEFAULT 'VERIFIED' CHECK (verification_status IN (
+        'VERIFIED', 'DERIVED', 'ESTIMATED', 'SYNTHETIC', 'UNAVAILABLE'
+    )),
+    collected_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    last_synced_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    date_column VARCHAR(128),
+    date_min DATE,
+    date_max DATE,
+    record_count INTEGER NOT NULL DEFAULT 0 CHECK (record_count >= 0),
+    duplicate_rows INTEGER NOT NULL DEFAULT 0 CHECK (duplicate_rows >= 0),
+    completeness_pct DOUBLE PRECISION,
+    columns_json JSONB NOT NULL DEFAULT '[]'::jsonb,
+    hidden_sensitive_json JSONB NOT NULL DEFAULT '[]'::jsonb,
+    raw_file_path TEXT,
+    PRIMARY KEY (tenant_id, dataset_id)
+);
+
+CREATE TABLE IF NOT EXISTS merchant_records (
+    id BIGSERIAL PRIMARY KEY,
+    tenant_id VARCHAR(128) NOT NULL,
+    dataset_id VARCHAR(128) NOT NULL,
+    record_id VARCHAR(128) NOT NULL,
+    content_hash VARCHAR(64) NOT NULL,
+    row_index INTEGER NOT NULL,
+    observed_at TEXT,
+    data_json JSONB NOT NULL,
+    source VARCHAR(255) NOT NULL,
+    source_url TEXT,
+    collected_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    licence VARCHAR(128) DEFAULT 'MERCHANT_OWNED',
+    verification_status VARCHAR(32) DEFAULT 'VERIFIED',
+    FOREIGN KEY (tenant_id, dataset_id)
+        REFERENCES merchant_datasets(tenant_id, dataset_id) ON DELETE CASCADE,
+    UNIQUE (tenant_id, dataset_id, content_hash)
+);
+
+CREATE INDEX IF NOT EXISTS idx_merchant_records_tenant_ds
+    ON merchant_records(tenant_id, dataset_id);
+
+-- ----------------------------------------------------------------------------
+-- 7. Ingestion Sync Logs & External Market Cache (Market Discovery)
+-- ----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS ingestion_sync_logs (
+    sync_id VARCHAR(64) PRIMARY KEY,
+    tenant_id VARCHAR(128) NOT NULL,
+    dataset_id VARCHAR(128) NOT NULL,
+    source VARCHAR(255) NOT NULL,
+    status VARCHAR(32) NOT NULL CHECK (status IN ('SUCCESS', 'PARTIAL', 'FAILED')),
+    rows_received INTEGER NOT NULL DEFAULT 0,
+    rows_inserted INTEGER NOT NULL DEFAULT 0,
+    rows_deduplicated INTEGER NOT NULL DEFAULT 0,
+    rows_rejected INTEGER NOT NULL DEFAULT 0,
+    started_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    finished_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    error_detail TEXT
+);
+
+CREATE INDEX IF NOT EXISTS idx_sync_logs_tenant ON ingestion_sync_logs(tenant_id, started_at DESC);
+
+CREATE TABLE IF NOT EXISTS external_market_records (
+    id BIGSERIAL PRIMARY KEY,
+    provider VARCHAR(64) NOT NULL,
+    record_id VARCHAR(128) NOT NULL,
+    content_hash VARCHAR(64) NOT NULL,
+    category VARCHAR(64) NOT NULL,
+    country_code VARCHAR(16),
+    observed_at TEXT,
+    payload_json JSONB NOT NULL,
+    source_url TEXT NOT NULL,
+    collected_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    licence VARCHAR(128) NOT NULL,
+    verification_status VARCHAR(32) NOT NULL DEFAULT 'VERIFIED',
+    UNIQUE (provider, record_id, content_hash)
+);
+
+CREATE TABLE IF NOT EXISTS api_response_cache (
+    cache_key VARCHAR(255) PRIMARY KEY,
+    provider VARCHAR(64) NOT NULL,
+    source_url TEXT NOT NULL,
+    payload_json JSONB NOT NULL,
+    fetched_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    expires_at TIMESTAMPTZ NOT NULL
+);

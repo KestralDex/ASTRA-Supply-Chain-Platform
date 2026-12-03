@@ -1,0 +1,245 @@
+{
+  "model_name": "astra_sentry_fraud_review",
+  "model_version": "v1.0-sentry",
+  "created_at_utc": "2026-12-03T01:37:07.161528+00:00",
+  "data_classification": "HISTORICAL_DEMONSTRATION_NOT_MERCHANT_DATA",
+  "notice": "Historical demonstration data (DataCo Global Supply Chain 2015-2018), not live merchant data.",
+  "dataset_artifact_warning": "DATASET ARTIFACT: 100.0% of all SUSPECTED_FRAUD orders in DataCo occur exclusively when payment Type == 'TRANSFER' (0% in CASH/DEBIT/PAYMENT). SENTRY scores must be treated as an advisory human-review queue, never an automatic rejection rule.",
+  "dataset_path": "data/raw/DataCoSupplyChainDataset.csv",
+  "dataset_sha256": "994b3c8d24049cc46bf20e8161fedece9a9b95376cc0dc929921d76cf6b9bc0d",
+  "selected_model": "hgb_calibrated",
+  "advisory_only": true,
+  "auto_rejection_performed": false,
+  "review_queue_cutoff_top5pct": 0.0953,
+  "fraud_by_payment_type": [
+    {
+      "Type": "CASH",
+      "order_count": 7249,
+      "fraud_count": 0,
+      "fraud_rate": 0.0
+    },
+    {
+      "Type": "DEBIT",
+      "order_count": 25340,
+      "fraud_count": 0,
+      "fraud_rate": 0.0
+    },
+    {
+      "Type": "PAYMENT",
+      "order_count": 15086,
+      "fraud_count": 0,
+      "fraud_rate": 0.0
+    },
+    {
+      "Type": "TRANSFER",
+      "order_count": 18077,
+      "fraud_count": 1488,
+      "fraud_rate": 0.08231454334236876
+    }
+  ],
+  "splits": {
+    "unit": "Order Id (unique orders)",
+    "n_train_orders": 42081,
+    "n_val_orders": 10520,
+    "n_test_orders": 13151,
+    "train_date_range": {
+      "min": "2015-01-01T00:00:00",
+      "max": "2017-01-06T19:59:00"
+    },
+    "val_date_range": {
+      "min": "2017-01-06T20:20:00",
+      "max": "2017-07-09T22:53:00"
+    },
+    "test_date_range": {
+      "min": "2017-07-09T23:14:00",
+      "max": "2018-01-31T23:38:00"
+    }
+  },
+  "validation_results": {
+    "rule_payment_type": {
+      "pr_auc": 0.083669,
+      "roc_auc": 0.867248,
+      "brier_score": 0.021689,
+      "base_rate": 0.023669,
+      "n_samples": 10520,
+      "review_volume_operating_points": [
+        {
+          "review_volume_pct": 2.0,
+          "reviewed_orders": 210,
+          "fraud_caught": 20,
+          "precision_at_k": 0.0952,
+          "recall_at_k": 0.0803,
+          "cutoff_score": 0.0823
+        },
+        {
+          "review_volume_pct": 5.0,
+          "reviewed_orders": 526,
+          "fraud_caught": 50,
+          "precision_at_k": 0.0951,
+          "recall_at_k": 0.2008,
+          "cutoff_score": 0.0823
+        },
+        {
+          "review_volume_pct": 10.0,
+          "reviewed_orders": 1052,
+          "fraud_caught": 92,
+          "precision_at_k": 0.0875,
+          "recall_at_k": 0.3695,
+          "cutoff_score": 0.0823
+        }
+      ]
+    },
+    "logistic_regression_calibrated": {
+      "pr_auc": 0.091636,
+      "roc_auc": 0.869973,
+      "brier_score": 0.021723,
+      "base_rate": 0.023669,
+      "n_samples": 10520,
+      "review_volume_operating_points": [
+        {
+          "review_volume_pct": 2.0,
+          "reviewed_orders": 210,
+          "fraud_caught": 20,
+          "precision_at_k": 0.0952,
+          "recall_at_k": 0.0803,
+          "cutoff_score": 0.0976
+        },
+        {
+          "review_volume_pct": 5.0,
+          "reviewed_orders": 526,
+          "fraud_caught": 49,
+          "precision_at_k": 0.0932,
+          "recall_at_k": 0.1968,
+          "cutoff_score": 0.0924
+        },
+        {
+          "review_volume_pct": 10.0,
+          "reviewed_orders": 1052,
+          "fraud_caught": 90,
+          "precision_at_k": 0.0856,
+          "recall_at_k": 0.3614,
+          "cutoff_score": 0.0872
+        }
+      ]
+    },
+    "hgb_calibrated": {
+      "pr_auc": 0.091637,
+      "roc_auc": 0.868552,
+      "brier_score": 0.021768,
+      "base_rate": 0.023669,
+      "n_samples": 10520,
+      "review_volume_operating_points": [
+        {
+          "review_volume_pct": 2.0,
+          "reviewed_orders": 210,
+          "fraud_caught": 17,
+          "precision_at_k": 0.081,
+          "recall_at_k": 0.0683,
+          "cutoff_score": 0.0995
+        },
+        {
+          "review_volume_pct": 5.0,
+          "reviewed_orders": 526,
+          "fraud_caught": 45,
+          "precision_at_k": 0.0856,
+          "recall_at_k": 0.1807,
+          "cutoff_score": 0.0953
+        },
+        {
+          "review_volume_pct": 10.0,
+          "reviewed_orders": 1052,
+          "fraud_caught": 90,
+          "precision_at_k": 0.0856,
+          "recall_at_k": 0.3614,
+          "cutoff_score": 0.0901
+        }
+      ]
+    }
+  },
+  "test_results": {
+    "rule_payment_type_baseline": {
+      "pr_auc": 0.081312,
+      "roc_auc": 0.870372,
+      "brier_score": 0.020608,
+      "base_rate": 0.022432,
+      "n_samples": 13151,
+      "review_volume_operating_points": [
+        {
+          "review_volume_pct": 2.0,
+          "reviewed_orders": 263,
+          "fraud_caught": 18,
+          "precision_at_k": 0.0684,
+          "recall_at_k": 0.061,
+          "cutoff_score": 0.0823
+        },
+        {
+          "review_volume_pct": 5.0,
+          "reviewed_orders": 658,
+          "fraud_caught": 51,
+          "precision_at_k": 0.0775,
+          "recall_at_k": 0.1729,
+          "cutoff_score": 0.0823
+        },
+        {
+          "review_volume_pct": 10.0,
+          "reviewed_orders": 1315,
+          "fraud_caught": 110,
+          "precision_at_k": 0.0837,
+          "recall_at_k": 0.3729,
+          "cutoff_score": 0.0823
+        }
+      ]
+    },
+    "selected_ml_model": {
+      "pr_auc": 0.099313,
+      "roc_auc": 0.880468,
+      "brier_score": 0.020662,
+      "base_rate": 0.022432,
+      "n_samples": 13151,
+      "review_volume_operating_points": [
+        {
+          "review_volume_pct": 2.0,
+          "reviewed_orders": 263,
+          "fraud_caught": 34,
+          "precision_at_k": 0.1293,
+          "recall_at_k": 0.1153,
+          "cutoff_score": 0.1001
+        },
+        {
+          "review_volume_pct": 5.0,
+          "reviewed_orders": 658,
+          "fraud_caught": 72,
+          "precision_at_k": 0.1094,
+          "recall_at_k": 0.2441,
+          "cutoff_score": 0.0961
+        },
+        {
+          "review_volume_pct": 10.0,
+          "reviewed_orders": 1315,
+          "fraud_caught": 119,
+          "precision_at_k": 0.0905,
+          "recall_at_k": 0.4034,
+          "cutoff_score": 0.0887
+        }
+      ]
+    },
+    "beats_rule_pr_auc": true
+  },
+  "calibration_curve_test": [
+    {
+      "bin": 1,
+      "mean_predicted_prob": 0.0211,
+      "fraction_positive": 0.0224
+    },
+    {
+      "bin": 2,
+      "mean_predicted_prob": 0.1273,
+      "fraction_positive": 0.0
+    }
+  ],
+  "known_limitations": [
+    "DATASET ARTIFACT: 100.0% of all SUSPECTED_FRAUD orders in DataCo occur exclusively when payment Type == 'TRANSFER' (0% in CASH/DEBIT/PAYMENT). SENTRY scores must be treated as an advisory human-review queue, never an automatic rejection rule.",
+    "Historical demonstration data (DataCo Global Supply Chain 2015-2018), not live merchant data.",
+    "Output is an advisory human-review flag only; SENTRY never auto-rejects orders."
+  ]
+}

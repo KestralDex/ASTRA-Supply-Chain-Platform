@@ -50,6 +50,7 @@ import {
   AerospaceErrorBanner,
   StatusBadge,
 } from "@/components/astra/AstraPrimitives";
+import { ExplorerArcGisMap } from "@/components/astra/ExplorerArcGisMap";
 import { useDetailDrawer } from "@/components/DrawerContext";
 
 type AggMode = "count" | "sum" | "avg" | "min" | "max";
@@ -90,10 +91,179 @@ const GEO_TABS = [
   "Disruptions",
 ];
 
-function projectLonLat(lon: number, lat: number): { x: number; y: number } {
-  const x = ((lon + 180) / 360) * 1000;
-  const y = ((90 - lat) / 180) * 420;
-  return { x, y };
+function ConnectDataForm({
+  onUploaded,
+  onRefresh,
+}: {
+  onUploaded: (datasetId: string) => void;
+  onRefresh: () => Promise<void>;
+}) {
+  const [file, setFile] = useState<File | null>(null);
+  const [entityType, setEntityType] = useState("auto");
+  const [title, setTitle] = useState("");
+  const [source, setSource] = useState("");
+  const [licence, setLicence] = useState("MERCHANT_OWNED");
+  const [uploading, setUploading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [result, setResult] = useState<{
+    dataset_id: string;
+    entity_type: string;
+    rows_received: number;
+    rows_inserted: number;
+    rows_deduplicated: number;
+    sync_id: string;
+  } | null>(null);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!file) {
+      setError("Please select a .csv file to upload.");
+      return;
+    }
+    setUploading(true);
+    setError(null);
+    setResult(null);
+    try {
+      const res = await api.uploadExplorerCsv({
+        file,
+        title: title.trim() || undefined,
+        entity_type: entityType,
+        source: source.trim() || undefined,
+        licence: licence.trim() || undefined,
+      });
+      setResult(res);
+      await onRefresh();
+      onUploaded(res.dataset_id);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "CSV upload failed.");
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  return (
+    <div className="space-y-4 text-xs text-slate-300">
+      <p className="leading-relaxed">
+        Upload a merchant CSV to ingest through ASTRA&apos;s{" "}
+        <span className="font-mono text-sky-300">
+          raw → validate → normalise → database
+        </span>{" "}
+        pipeline. Re-importing identical rows is automatically deduplicated, and
+        sensitive PII columns are redacted.
+      </p>
+
+      <form onSubmit={handleSubmit} className="space-y-3">
+        <div>
+          <label className="mb-1 block text-[11px] text-slate-400">
+            CSV file (.csv)
+          </label>
+          <input
+            type="file"
+            accept=".csv,text/csv"
+            onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+            className="w-full rounded-lg border border-white/[0.1] bg-[#070C18] px-3 py-2 text-xs text-slate-200 file:mr-3 file:rounded file:border-0 file:bg-sky-500/20 file:px-2.5 file:py-1 file:text-[11px] file:text-sky-300"
+          />
+        </div>
+
+        <div>
+          <label className="mb-1 block text-[11px] text-slate-400">
+            Merchant entity category (priority order)
+          </label>
+          <select
+            value={entityType}
+            onChange={(e) => setEntityType(e.target.value)}
+            className="w-full rounded-lg border border-white/[0.1] bg-[#070C18] px-3 py-2 text-xs text-slate-200 focus:border-sky-400/50 focus:outline-none"
+          >
+            <option value="auto">Auto-detect from filename &amp; columns</option>
+            <option value="orders">1. Orders</option>
+            <option value="products">2. Products</option>
+            <option value="suppliers">3. Suppliers</option>
+            <option value="inventory">4. Inventory</option>
+            <option value="purchase_orders">5. Purchase Orders</option>
+            <option value="shipments">6. Shipments</option>
+            <option value="facilities">7. Facilities</option>
+            <option value="other">8. Other Merchant Data</option>
+          </select>
+        </div>
+
+        <div className="grid grid-cols-2 gap-2">
+          <div>
+            <label className="mb-1 block text-[11px] text-slate-400">
+              Dataset title (optional)
+            </label>
+            <input
+              type="text"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="e.g. Q4 Merchant Orders"
+              className="w-full rounded-lg border border-white/[0.1] bg-[#070C18] px-3 py-1.5 text-xs text-slate-200 placeholder:text-slate-500 focus:outline-none"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-[11px] text-slate-400">
+              Source system (optional)
+            </label>
+            <input
+              type="text"
+              value={source}
+              onChange={(e) => setSource(e.target.value)}
+              placeholder="e.g. NetSuite ERP"
+              className="w-full rounded-lg border border-white/[0.1] bg-[#070C18] px-3 py-1.5 text-xs text-slate-200 placeholder:text-slate-500 focus:outline-none"
+            />
+          </div>
+        </div>
+
+        <div>
+          <label className="mb-1 block text-[11px] text-slate-400">
+            Licence / Classification
+          </label>
+          <input
+            type="text"
+            value={licence}
+            onChange={(e) => setLicence(e.target.value)}
+            className="w-full rounded-lg border border-white/[0.1] bg-[#070C18] px-3 py-1.5 text-xs text-slate-200 focus:outline-none"
+          />
+        </div>
+
+        {error && (
+          <div className="rounded-lg border border-rose-400/30 bg-rose-400/10 p-2.5 text-[11px] text-rose-200">
+            {error}
+          </div>
+        )}
+
+        {result && (
+          <div className="rounded-lg border border-emerald-400/30 bg-emerald-400/10 p-3 text-[11px] text-emerald-200">
+            <div className="font-semibold">
+              Ingested {result.dataset_id} ({result.entity_type})
+            </div>
+            <div className="mt-1 font-mono text-[10px]">
+              Sync {result.sync_id} · Received: {result.rows_received} ·
+              Inserted: {result.rows_inserted} · Deduplicated:{" "}
+              {result.rows_deduplicated}
+            </div>
+          </div>
+        )}
+
+        <div className="flex items-center gap-2 pt-1">
+          <button
+            type="submit"
+            disabled={uploading}
+            className="inline-flex items-center gap-2 rounded-lg bg-emerald-400 px-3.5 py-2 text-xs font-semibold text-slate-950 hover:bg-emerald-300 disabled:opacity-50"
+          >
+            {uploading ? "Ingesting..." : "Upload & Ingest CSV"}
+          </button>
+          <button
+            type="button"
+            onClick={() => void onRefresh()}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.1] bg-white/[0.04] px-3 py-2 text-xs text-slate-200 hover:bg-white/[0.08]"
+          >
+            <RefreshCw className="h-3.5 w-3.5" />
+            Refresh
+          </button>
+        </div>
+      </form>
+    </div>
+  );
 }
 
 export default function DataExplorerPage() {
@@ -402,33 +572,13 @@ export default function DataExplorerPage() {
 
   const openConnectDrawer = () => {
     openDrawer({
-      title: "Connect Data Feed",
-      subtitle: "astra_explorer_data.py · Read-only CSV + .meta.json adapter",
+      title: "Connect Merchant Data",
+      subtitle: "Tenant-isolated CSV ingestion · Deduplicated & PII-redacted",
       content: (
-        <div className="space-y-4 text-xs text-slate-300">
-          <p className="leading-relaxed">
-            The Data Explorer automatically indexes every{" "}
-            <span className="font-mono text-sky-300">*.csv</span> and optional{" "}
-            <span className="font-mono text-sky-300">*.meta.json</span> sidecar
-            in <span className="font-mono text-slate-200">data/raw/</span> (or{" "}
-            <span className="font-mono text-slate-200">ASTRA_EXPLORER_DIR</span>
-            ).
-          </p>
-          <div className="rounded-lg border border-white/[0.08] bg-[#070C18] p-3 font-mono text-[11px] text-slate-300">
-            <div># Generate synthetic demo CSVs + metadata:</div>
-            <div className="mt-1 text-sky-300">
-              python src/data/astra_explorer_data.py demo ./data/raw
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={() => void loadSnapshot()}
-            className="inline-flex items-center gap-2 rounded-lg bg-sky-500 px-3 py-2 text-xs font-medium text-slate-950 hover:bg-sky-400"
-          >
-            <RefreshCw className="h-3.5 w-3.5" />
-            Refresh Explorer Feed
-          </button>
-        </div>
+        <ConnectDataForm
+          onRefresh={loadSnapshot}
+          onUploaded={(datasetId) => setSelectedDatasetId(datasetId)}
+        />
       ),
     });
   };
@@ -1130,8 +1280,20 @@ export default function DataExplorerPage() {
                         </td>
                       ))}
                       <td className="whitespace-nowrap px-3.5 py-2 text-right">
-                        <span className="rounded border border-white/[0.08] bg-white/[0.04] px-1.5 py-0.5 font-mono text-[10px] text-slate-300">
-                          {row.provenance.origin} · #{row.provenance.line}
+                        <span
+                          title={[
+                            row.provenance.record_id ? `ID: ${row.provenance.record_id}` : null,
+                            row.provenance.source ? `Source: ${row.provenance.source}` : null,
+                            row.provenance.collected_at ? `Collected: ${row.provenance.collected_at}` : null,
+                            row.provenance.licence ? `Licence: ${row.provenance.licence}` : null,
+                            row.provenance.verification_status ? `Status: ${row.provenance.verification_status}` : null,
+                          ]
+                            .filter(Boolean)
+                            .join(" · ")}
+                          className="rounded border border-white/[0.08] bg-white/[0.04] px-1.5 py-0.5 font-mono text-[10px] text-slate-300"
+                        >
+                          {row.provenance.origin} ·{" "}
+                          {row.provenance.record_id || `#${row.provenance.line}`}
                         </span>
                       </td>
                     </tr>
@@ -1644,70 +1806,12 @@ export default function DataExplorerPage() {
           </div>
         </div>
 
-        <div className="relative mt-4 overflow-hidden rounded-xl border border-white/[0.07] bg-[#050A14]">
-          <svg
-            viewBox="0 0 1000 420"
-            className="h-64 w-full select-none"
-            role="img"
-            aria-label="Schematic world map"
-          >
-            {/* Subtle schematic continents */}
-            <g fill="#122138" stroke="#1e3556" strokeWidth="1">
-              {/* North America */}
-              <polygon points="110,75 265,65 295,120 240,185 180,195 140,145" />
-              {/* South America */}
-              <polygon points="245,215 315,235 300,320 265,375 235,310" />
-              {/* Europe */}
-              <polygon points="445,70 545,65 555,125 470,135 445,110" />
-              {/* Africa */}
-              <polygon points="455,145 555,145 575,220 530,315 480,275 450,200" />
-              {/* Asia */}
-              <polygon points="555,65 815,75 845,165 760,210 645,195 570,145" />
-              {/* Australia */}
-              <polygon points="735,265 835,265 845,325 750,330" />
-            </g>
-
-            {/* Plotted geo features */}
-            {filteredGeo.map((feat) => {
-              const { x, y } = projectLonLat(feat.lon, feat.lat);
-              const isSelected =
-                selectedGeo?.dataset === feat.dataset &&
-                selectedGeo?.line === feat.line;
-              return (
-                <g
-                  key={`${feat.dataset}-${feat.line}`}
-                  className="cursor-pointer"
-                  onClick={() => setSelectedGeo(feat)}
-                >
-                  <circle
-                    cx={x}
-                    cy={y}
-                    r={isSelected ? 8 : 5}
-                    fill={isSelected ? "#34d399" : "#38bdf8"}
-                    fillOpacity={0.85}
-                    stroke="#040812"
-                    strokeWidth={1.5}
-                  />
-                </g>
-              );
-            })}
-          </svg>
-
-          {filteredGeo.length === 0 && (
-            <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-              <div className="max-w-xs rounded-xl border border-white/[0.1] bg-[#070C18]/90 px-5 py-3.5 text-center shadow-2xl">
-                <div className="text-xs font-semibold text-white">
-                  No verified locations yet
-                </div>
-                <p className="mt-1 text-[11px] text-slate-400">
-                  Add <span className="font-mono text-sky-300">geo</span>{" "}
-                  metadata to a dataset&apos;s{" "}
-                  <span className="font-mono">.meta.json</span> to map
-                  facilities or suppliers.
-                </p>
-              </div>
-            </div>
-          )}
+        <div className="mt-4">
+          <ExplorerArcGisMap
+            features={filteredGeo}
+            selectedFeature={selectedGeo}
+            onSelectFeature={(feat) => setSelectedGeo(feat)}
+          />
         </div>
 
         <div className="mt-2 flex items-center justify-between text-[11px] text-slate-500">
@@ -1716,7 +1820,7 @@ export default function DataExplorerPage() {
               ? `${selectedGeo.label || selectedGeo.dataset} · (${selectedGeo.lat.toFixed(3)}, ${selectedGeo.lon.toFixed(3)}) · ${selectedGeo.origin}`
               : "Select a feature to see attributes, source, observation date and confidence"}
           </span>
-          <span>Schematic base map</span>
+          <span>ArcGIS Maps SDK</span>
         </div>
       </section>
 

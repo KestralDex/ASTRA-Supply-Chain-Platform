@@ -1,0 +1,4 @@
+group,n_samples,actual_late_rate,mean_pred_prob,roc_auc,brier_score,accuracy,precision,recall,f1
+Europe,20903,0.5483,0.5618,0.7767,0.1812,0.7228,0.8532,0.5973,0.7027
+LATAM,9584,0.5379,0.5395,0.7565,0.1888,0.7063,0.8366,0.5641,0.6739
+Pacific Asia,5620,0.555,0.5563,0.7735,0.1816,0.7183,0.8592,0.589,0.6989

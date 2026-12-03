@@ -1,0 +1,165 @@
+{
+  "model_name": "astra_cohort_customer_segments",
+  "model_version": "v1.0-cohort-kmeans",
+  "created_at_utc": "2026-12-03T01:36:57.940772+00:00",
+  "data_classification": "HISTORICAL_DEMONSTRATION_NOT_MERCHANT_DATA",
+  "notice": "Historical demonstration data (DataCo Global Supply Chain 2015-2018), not live merchant data.",
+  "dataset_path": "data/raw/DataCoSupplyChainDataset.csv",
+  "dataset_sha256": "994b3c8d24049cc46bf20e8161fedece9a9b95376cc0dc929921d76cf6b9bc0d",
+  "features_used": [
+    "recency_days",
+    "frequency_orders",
+    "total_spend_usd",
+    "avg_order_value_usd",
+    "unique_categories",
+    "top_category_share",
+    "standard_mode_share",
+    "first_class_mode_share",
+    "second_class_mode_share",
+    "same_day_mode_share"
+  ],
+  "n_customers_full": 20652,
+  "n_customers_early_fit": 12035,
+  "n_customers_late_eval": 17169,
+  "selected_k": 5,
+  "best_silhouette_score": 0.2321,
+  "k_sweep": [
+    {
+      "k": 2,
+      "silhouette_score": 0.1996,
+      "inertia": 94588.11
+    },
+    {
+      "k": 3,
+      "silhouette_score": 0.1953,
+      "inertia": 83120.61
+    },
+    {
+      "k": 4,
+      "silhouette_score": 0.2138,
+      "inertia": 74852.03
+    },
+    {
+      "k": 5,
+      "silhouette_score": 0.2321,
+      "inertia": 66811.25
+    },
+    {
+      "k": 6,
+      "silhouette_score": 0.1872,
+      "inertia": 61106.05
+    },
+    {
+      "k": 7,
+      "silhouette_score": 0.1773,
+      "inertia": 56787.57
+    },
+    {
+      "k": 8,
+      "silhouette_score": 0.1694,
+      "inertia": 54062.54
+    }
+  ],
+  "stability": {
+    "verdict": "UNSTABLE_OR_WEAK_CLUSTER_SEPARATION",
+    "is_stable": false,
+    "seed_stability": {
+      "ari_seed_7_vs_42": 0.9997,
+      "ari_seed_99_vs_42": 0.9997
+    },
+    "temporal_ari_early_vs_late": 0.4344,
+    "note": "Best silhouette=0.2321 (k=5), min seed ARI=0.9997, temporal ARI (early vs late refit)=0.4344. Clusters show weak geometric separation and/or temporal drift across DataCo's market-rotation periods."
+  },
+  "clusters": [
+    {
+      "cluster_id": 0,
+      "size_customers": 11488,
+      "share_pct": 55.63,
+      "description": "Repeat multi-order buyers, high average order value, predominantly standard class shipping, dormant/older recency.",
+      "feature_means": {
+        "recency_days": 319.84,
+        "frequency_orders": 4.87,
+        "total_spend_usd": 2637.17,
+        "avg_order_value_usd": 547.5,
+        "unique_categories": 7.75,
+        "top_category_share": 0.26,
+        "standard_mode_share": 0.61,
+        "first_class_mode_share": 0.15,
+        "second_class_mode_share": 0.19,
+        "same_day_mode_share": 0.05
+      }
+    },
+    {
+      "cluster_id": 1,
+      "size_customers": 5323,
+      "share_pct": 25.77,
+      "description": "Low-frequency / single-order buyers, smaller basket value, predominantly standard class shipping, recent active window.",
+      "feature_means": {
+        "recency_days": 87.26,
+        "frequency_orders": 1.05,
+        "total_spend_usd": 290.14,
+        "avg_order_value_usd": 275.86,
+        "unique_categories": 1.11,
+        "top_category_share": 0.97,
+        "standard_mode_share": 1.0,
+        "first_class_mode_share": 0.0,
+        "second_class_mode_share": 0.0,
+        "same_day_mode_share": 0.0
+      }
+    },
+    {
+      "cluster_id": 3,
+      "size_customers": 1868,
+      "share_pct": 9.05,
+      "description": "Low-frequency / single-order buyers, smaller basket value, second class-leaning shipping, recent active window.",
+      "feature_means": {
+        "recency_days": 106.03,
+        "frequency_orders": 1.11,
+        "total_spend_usd": 323.08,
+        "avg_order_value_usd": 283.14,
+        "unique_categories": 1.31,
+        "top_category_share": 0.93,
+        "standard_mode_share": 0.01,
+        "first_class_mode_share": 0.01,
+        "second_class_mode_share": 0.98,
+        "same_day_mode_share": 0.0
+      }
+    },
+    {
+      "cluster_id": 4,
+      "size_customers": 1419,
+      "share_pct": 6.87,
+      "description": "Low-frequency / single-order buyers, smaller basket value, first class-leaning shipping, recent active window.",
+      "feature_means": {
+        "recency_days": 105.3,
+        "frequency_orders": 1.05,
+        "total_spend_usd": 306.57,
+        "avg_order_value_usd": 286.4,
+        "unique_categories": 1.19,
+        "top_category_share": 0.95,
+        "standard_mode_share": 0.01,
+        "first_class_mode_share": 0.99,
+        "second_class_mode_share": 0.0,
+        "same_day_mode_share": 0.0
+      }
+    },
+    {
+      "cluster_id": 2,
+      "size_customers": 554,
+      "share_pct": 2.68,
+      "description": "Low-frequency / single-order buyers, smaller basket value, same day-leaning shipping, recent active window.",
+      "feature_means": {
+        "recency_days": 125.25,
+        "frequency_orders": 1.15,
+        "total_spend_usd": 316.92,
+        "avg_order_value_usd": 256.21,
+        "unique_categories": 1.44,
+        "top_category_share": 0.91,
+        "standard_mode_share": 0.02,
+        "first_class_mode_share": 0.01,
+        "second_class_mode_share": 0.01,
+        "same_day_mode_share": 0.97
+      }
+    }
+  ]
+}

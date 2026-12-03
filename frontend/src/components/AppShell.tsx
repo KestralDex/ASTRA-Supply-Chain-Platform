@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -436,20 +436,44 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [health, setHealth] = useState<HealthResponse | null>(null);
   const [user, setUser] = useState<AuthUser | null>(null);
   const [authChecked, setAuthChecked] = useState(false);
+  const pathnameRef = useRef(pathname);
+  pathnameRef.current = pathname;
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const onUnauthorized = () => {
+      setUser(null);
+      setAuthChecked(true);
+      if (!isStandaloneRoute) {
+        router.replace(`/login?next=${encodeURIComponent(pathnameRef.current)}`);
+      }
+    };
+    window.addEventListener("astra:unauthorized", onUnauthorized);
+    return () => window.removeEventListener("astra:unauthorized", onUnauthorized);
+  }, [isStandaloneRoute, router]);
 
   useEffect(() => {
     if (isStandaloneRoute) {
+      if (isAuthRoute && user) {
+        setUser(null);
+      }
+      setAuthChecked(true);
+      return;
+    }
+    if (user) {
       setAuthChecked(true);
       return;
     }
     let active = true;
     setAuthChecked(false);
-    api
-      .health()
-      .then((res) => {
-        if (active) setHealth(res);
-      })
-      .catch(() => {});
+    if (!health) {
+      api
+        .health()
+        .then((res) => {
+          if (active) setHealth(res);
+        })
+        .catch(() => {});
+    }
     api
       .me()
       .then((u) => {
@@ -462,13 +486,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         if (active) {
           setUser(null);
           setAuthChecked(true);
-          router.replace(`/login?next=${encodeURIComponent(pathname)}`);
+          router.replace(`/login?next=${encodeURIComponent(pathnameRef.current)}`);
         }
       });
     return () => {
       active = false;
     };
-  }, [isStandaloneRoute, pathname, router]);
+  }, [isStandaloneRoute, isAuthRoute, user, health, router]);
 
   const handleLogout = async () => {
     try {

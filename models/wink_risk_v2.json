@@ -1,0 +1,129 @@
+{
+  "model_name": "astra_wink_delivery_risk",
+  "model_version": "v2.0-wink-hgb",
+  "promoted": true,
+  "training_timestamp": "2026-12-03T01:30:21.484138+00:00",
+  "data_classification": "HISTORICAL_DEMONSTRATION_NOT_MERCHANT_DATA",
+  "dataset": "DataCoSupplyChainDataset.csv",
+  "dataset_sha256": "994b3c8d24049cc46bf20e8161fedece9a9b95376cc0dc929921d76cf6b9bc0d",
+  "target": "Late_delivery_risk",
+  "prediction_moment": "Order / shipping-planning time",
+  "calibration_method": "sigmoid",
+  "tier_policy": {
+    "low_cutoff": 0.34,
+    "high_cutoff": 0.557,
+    "validation_high_precision": 0.8538,
+    "validation_high_recall": 0.5811,
+    "validation_low_npv": 0.7167,
+    "validation_flagged_above_low_recall": 0.9291,
+    "tradeoff_note": "prob < 0.340 (LOW) clears low-risk orders with 71.7% on-time rate while retaining 92.9% of late orders in MEDIUM/HIGH; prob >= 0.557 (HIGH) achieves 85.4% precision at 58.1% recall on validation."
+  },
+  "features_categorical": [
+    "Shipping Mode",
+    "Type",
+    "Market",
+    "Customer Segment",
+    "Category Name",
+    "Department Name"
+  ],
+  "features_numeric": [
+    "Order Item Quantity",
+    "Order Item Product Price",
+    "Order Item Discount Rate",
+    "order_hour",
+    "order_dayofweek"
+  ],
+  "splits": {
+    "strategy": "order_id_grouped_chronological",
+    "n_train": 115532,
+    "n_val": 28880,
+    "n_test": 36107,
+    "train_orders": 38553,
+    "val_orders": 9611,
+    "test_orders": 17588,
+    "train_date_range": {
+      "min": "2015-01-01T00:00:00",
+      "max": "2016-11-05T14:28:00"
+    },
+    "val_date_range": {
+      "min": "2016-11-05T14:49:00",
+      "max": "2017-04-22T14:56:00"
+    },
+    "test_date_range": {
+      "min": "2017-04-22T15:17:00",
+      "max": "2018-01-31T23:38:00"
+    }
+  },
+  "metrics_test_set": {
+    "roc_auc": 0.770305,
+    "pr_auc": 0.834174,
+    "brier_score": 0.183274,
+    "accuracy": 0.717728,
+    "precision": 0.849905,
+    "recall": 0.587302,
+    "f1": 0.694613,
+    "confusion_matrix": [
+      [
+        14324,
+        2047
+      ],
+      [
+        8145,
+        11591
+      ]
+    ],
+    "n_samples": 36107
+  },
+  "v1_comparison_same_test": {
+    "wink_v2": {
+      "roc_auc": 0.770305,
+      "pr_auc": 0.834174,
+      "brier_score": 0.183274,
+      "accuracy": 0.717728,
+      "precision": 0.849905,
+      "recall": 0.587302,
+      "f1": 0.694613,
+      "confusion_matrix": [
+        [
+          14324,
+          2047
+        ],
+        [
+          8145,
+          11591
+        ]
+      ],
+      "n_samples": 36107
+    },
+    "v1_random_forest": {
+      "roc_auc": 0.74121,
+      "pr_auc": 0.812513,
+      "brier_score": 0.195695,
+      "accuracy": 0.691805,
+      "precision": 0.832612,
+      "recall": 0.545906,
+      "f1": 0.659444,
+      "confusion_matrix": [
+        [
+          14205,
+          2166
+        ],
+        [
+          8962,
+          10774
+        ]
+      ],
+      "n_samples": 36107
+    },
+    "delta_roc_auc": 0.029095,
+    "delta_pr_auc": 0.021661,
+    "delta_brier": -0.012421,
+    "delta_f1": 0.035169
+  },
+  "known_limitations": [
+    "Historical demonstration data (DataCo Global Supply Chain 2015-2018), not live merchant data.",
+    "Shipping Mode and order_hour drive the majority of pre-dispatch predictability; DataCo lacks carrier/weather live telemetry.",
+    "Cancelled shipments (4.30%) are all labeled Late_delivery_risk=0 in historical DataCo logs.",
+    "v1 risk_random_forest_v1.joblib is preserved unmodified for auditability."
+  ]
+}

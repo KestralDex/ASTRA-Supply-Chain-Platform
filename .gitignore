@@ -1,8 +1,9 @@
-# Environments
+# Environments & test caches
 .venv/
 venv/
 __pycache__/
 *.pyc
+.pytest_cache/
 
 # Secrets — never commit real credentials
 .env
@@ -16,20 +17,15 @@ data/external/*
 !data/processed/.gitkeep
 !data/external/.gitkeep
 
-# Generated artifacts
-models/*
-!models/.gitkeep
-artifacts/figures/*
-!artifacts/figures/.gitkeep
-artifacts/metrics/*
-!artifacts/metrics/.gitkeep
+# Runtime logs (keep models and artifacts tracked)
 logs/*.log
 logs/*.jsonl
 !logs/.gitkeep
 
 # Frontend (Next.js)
 node_modules/
-frontend/.next/
+.next/
+*.tsbuildinfo
 frontend/.env*.local
 
 # Jupyter

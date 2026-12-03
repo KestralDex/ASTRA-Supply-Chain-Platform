@@ -1,0 +1,6835 @@
+{
+  "model_name": "astra_pulse_weekly_monitor",
+  "model_version": "v1.0-pulse-mad",
+  "created_at_utc": "2026-12-03T01:37:37.199896+00:00",
+  "data_classification": "HISTORICAL_DEMONSTRATION_NOT_MERCHANT_DATA",
+  "notice": "Historical demonstration data (DataCo Global Supply Chain 2015-2018), not live merchant data.",
+  "dataset_path": "data/raw/DataCoSupplyChainDataset.csv",
+  "dataset_sha256": "994b3c8d24049cc46bf20e8161fedece9a9b95376cc0dc929921d76cf6b9bc0d",
+  "methodology": {
+    "primary_detector": "Causal rolling median +/- 3.5*MAD (trailing 12 full weeks, past-only)",
+    "comparison_detector": "Causal IsolationForest(contamination=0.08, random_state=42) on past 12-24 weeks",
+    "accuracy_reported": false,
+    "reason_no_accuracy": "No ground-truth anomaly labels exist in DataCo; flags are statistical observations only, not causes."
+  },
+  "summary": {
+    "total_evaluated_week_market_metric_points": 404,
+    "unusual_mad_flags": 50,
+    "isolation_forest_flags": 31,
+    "overlap_mad_and_isolation_forest_weeks": 25
+  },
+  "flagged_observations": [
+    {
+      "week": "2016-12-12",
+      "market": "Africa",
+      "metric": "order_volume",
+      "expected_range": [
+        1061.2597,
+        1403.7403
+      ],
+      "observed_value": 1435.0,
+      "record_count": 654,
+      "z_mad": 4.139,
+      "is_unusual": true,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-01-02",
+      "market": "Africa",
+      "metric": "order_volume",
+      "expected_range": [
+        1136.5016,
+        1328.4984
+      ],
+      "observed_value": 1117.0,
+      "record_count": 507,
+      "z_mad": -4.211,
+      "is_unusual": true,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-01-16",
+      "market": "Africa",
+      "metric": "order_volume",
+      "expected_range": [
+        1075.2998,
+        1360.7002
+      ],
+      "observed_value": 348.0,
+      "record_count": 146,
+      "z_mad": -21.338,
+      "is_unusual": true,
+      "isolation_forest_flag": true,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-01-16",
+      "market": "Africa",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.3968,
+        0.7303
+      ],
+      "observed_value": 0.3767,
+      "record_count": 146,
+      "z_mad": -3.922,
+      "is_unusual": true,
+      "isolation_forest_flag": true,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2015-10-19",
+      "market": "Europe",
+      "metric": "order_volume",
+      "expected_range": [
+        2430.436,
+        2845.564
+      ],
+      "observed_value": 1925.0,
+      "record_count": 859,
+      "z_mad": -12.023,
+      "is_unusual": true,
+      "isolation_forest_flag": true,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-08-22",
+      "market": "Europe",
+      "metric": "order_volume",
+      "expected_range": [
+        2407.0851,
+        2868.9149
+      ],
+      "observed_value": 120.0,
+      "record_count": 58,
+      "z_mad": -38.166,
+      "is_unusual": true,
+      "isolation_forest_flag": true,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-08-22",
+      "market": "Europe",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4292,
+        0.6914
+      ],
+      "observed_value": 0.3966,
+      "record_count": 58,
+      "z_mad": -4.373,
+      "is_unusual": true,
+      "isolation_forest_flag": true,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-08-29",
+      "market": "Europe",
+      "metric": "order_volume",
+      "expected_range": [
+        2373.3559,
+        2902.6441
+      ],
+      "observed_value": 441.0,
+      "record_count": 186,
+      "z_mad": -29.056,
+      "is_unusual": true,
+      "isolation_forest_flag": true,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-09-05",
+      "market": "Europe",
+      "metric": "order_volume",
+      "expected_range": [
+        2249.9794,
+        2992.0206
+      ],
+      "observed_value": 427.0,
+      "record_count": 195,
+      "z_mad": -20.697,
+      "is_unusual": true,
+      "isolation_forest_flag": true,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-09-12",
+      "market": "Europe",
+      "metric": "order_volume",
+      "expected_range": [
+        2249.9794,
+        2992.0206
+      ],
+      "observed_value": 382.0,
+      "record_count": 179,
+      "z_mad": -21.121,
+      "is_unusual": true,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-09-19",
+      "market": "Europe",
+      "metric": "order_volume",
+      "expected_range": [
+        1811.9459,
+        3379.0541
+      ],
+      "observed_value": 468.0,
+      "record_count": 216,
+      "z_mad": -9.503,
+      "is_unusual": true,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-11-28",
+      "market": "Europe",
+      "metric": "order_volume",
+      "expected_range": [
+        339.8943,
+        620.1057
+      ],
+      "observed_value": 638.0,
+      "record_count": 286,
+      "z_mad": 3.947,
+      "is_unusual": true,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-12-12",
+      "market": "Europe",
+      "metric": "order_volume",
+      "expected_range": [
+        332.5434,
+        659.4566
+      ],
+      "observed_value": 320.0,
+      "record_count": 158,
+      "z_mad": -3.769,
+      "is_unusual": true,
+      "isolation_forest_flag": true,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-01-09",
+      "market": "Europe",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.445,
+        0.618
+      ],
+      "observed_value": 0.6199,
+      "record_count": 221,
+      "z_mad": 3.575,
+      "is_unusual": true,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-06-19",
+      "market": "Europe",
+      "metric": "order_volume",
+      "expected_range": [
+        0.0,
+        1007.7337
+      ],
+      "observed_value": 2523.0,
+      "record_count": 1207,
+      "z_mad": 13.052,
+      "is_unusual": true,
+      "isolation_forest_flag": true,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-06-26",
+      "market": "Europe",
+      "metric": "order_volume",
+      "expected_range": [
+        0.0,
+        1155.434
+      ],
+      "observed_value": 2505.0,
+      "record_count": 1187,
+      "z_mad": 10.268,
+      "is_unusual": true,
+      "isolation_forest_flag": true,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-07-03",
+      "market": "Europe",
+      "metric": "order_volume",
+      "expected_range": [
+        0.0,
+        1155.434
+      ],
+      "observed_value": 2520.0,
+      "record_count": 1208,
+      "z_mad": 10.343,
+      "is_unusual": true,
+      "isolation_forest_flag": true,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-07-10",
+      "market": "Europe",
+      "metric": "order_volume",
+      "expected_range": [
+        0.0,
+        1296.0669
+      ],
+      "observed_value": 2404.0,
+      "record_count": 1163,
+      "z_mad": 8.2,
+      "is_unusual": true,
+      "isolation_forest_flag": true,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-07-17",
+      "market": "Europe",
+      "metric": "order_volume",
+      "expected_range": [
+        0.0,
+        1381.687
+      ],
+      "observed_value": 2597.0,
+      "record_count": 1241,
+      "z_mad": 8.171,
+      "is_unusual": true,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-07-24",
+      "market": "Europe",
+      "metric": "order_volume",
+      "expected_range": [
+        0.0,
+        1547.7382
+      ],
+      "observed_value": 2409.0,
+      "record_count": 1157,
+      "z_mad": 6.3,
+      "is_unusual": true,
+      "isolation_forest_flag": true,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-10-02",
+      "market": "Europe",
+      "metric": "order_volume",
+      "expected_range": [
+        2222.9632,
+        2664.0368
+      ],
+      "observed_value": 582.0,
+      "record_count": 515,
+      "z_mad": -29.543,
+      "is_unusual": true,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-10-09",
+      "market": "Europe",
+      "metric": "order_volume",
+      "expected_range": [
+        2191.8286,
+        2695.1714
+      ],
+      "observed_value": 479.0,
+      "record_count": 479,
+      "z_mad": -27.32,
+      "is_unusual": true,
+      "isolation_forest_flag": true,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-10-16",
+      "market": "Europe",
+      "metric": "order_volume",
+      "expected_range": [
+        2177.7069,
+        2660.2931
+      ],
+      "observed_value": 480.0,
+      "record_count": 480,
+      "z_mad": -28.126,
+      "is_unusual": true,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-10-23",
+      "market": "Europe",
+      "metric": "order_volume",
+      "expected_range": [
+        2092.0867,
+        2745.9133
+      ],
+      "observed_value": 479.0,
+      "record_count": 479,
+      "z_mad": -20.77,
+      "is_unusual": true,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-10-30",
+      "market": "Europe",
+      "metric": "order_volume",
+      "expected_range": [
+        1808.7535,
+        3002.2465
+      ],
+      "observed_value": 480.0,
+      "record_count": 480,
+      "z_mad": -11.293,
+      "is_unusual": true,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-11-06",
+      "market": "Europe",
+      "metric": "order_volume",
+      "expected_range": [
+        1234.9253,
+        3544.0747
+      ],
+      "observed_value": 339.0,
+      "record_count": 339,
+      "z_mad": -6.216,
+      "is_unusual": true,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-01-16",
+      "market": "LATAM",
+      "metric": "order_volume",
+      "expected_range": [
+        2455.6924,
+        2829.3076
+      ],
+      "observed_value": 1596.0,
+      "record_count": 730,
+      "z_mad": -19.607,
+      "is_unusual": true,
+      "isolation_forest_flag": true,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-02-20",
+      "market": "LATAM",
+      "metric": "order_volume",
+      "expected_range": [
+        2454.2197,
+        2853.7803
+      ],
+      "observed_value": 2906.0,
+      "record_count": 1275,
+      "z_mad": 4.415,
+      "is_unusual": true,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-03-20",
+      "market": "LATAM",
+      "metric": "order_volume",
+      "expected_range": [
+        2525.7052,
+        2816.2948
+      ],
+      "observed_value": 2510.0,
+      "record_count": 1157,
+      "z_mad": -3.878,
+      "is_unusual": true,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-06-12",
+      "market": "LATAM",
+      "metric": "order_volume",
+      "expected_range": [
+        2121.8047,
+        2983.1953
+      ],
+      "observed_value": 1971.0,
+      "record_count": 964,
+      "z_mad": -4.725,
+      "is_unusual": true,
+      "isolation_forest_flag": true,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2015-12-21",
+      "market": "Pacific Asia",
+      "metric": "order_volume",
+      "expected_range": [
+        2439.8142,
+        2834.1858
+      ],
+      "observed_value": 2856.0,
+      "record_count": 1284,
+      "z_mad": 3.887,
+      "is_unusual": true,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-03-28",
+      "market": "Pacific Asia",
+      "metric": "order_volume",
+      "expected_range": [
+        2328.8687,
+        2775.1313
+      ],
+      "observed_value": 1939.0,
+      "record_count": 837,
+      "z_mad": -9.615,
+      "is_unusual": true,
+      "isolation_forest_flag": true,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-08-22",
+      "market": "Pacific Asia",
+      "metric": "order_volume",
+      "expected_range": [
+        2160.2229,
+        2943.7771
+      ],
+      "observed_value": 461.0,
+      "record_count": 226,
+      "z_mad": -18.68,
+      "is_unusual": true,
+      "isolation_forest_flag": true,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-08-29",
+      "market": "Pacific Asia",
+      "metric": "order_volume",
+      "expected_range": [
+        1986.3881,
+        3117.6119
+      ],
+      "observed_value": 830.0,
+      "record_count": 391,
+      "z_mad": -10.656,
+      "is_unusual": true,
+      "isolation_forest_flag": true,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-09-05",
+      "market": "Pacific Asia",
+      "metric": "order_volume",
+      "expected_range": [
+        1973.3881,
+        3104.6119
+      ],
+      "observed_value": 880.0,
+      "record_count": 418,
+      "z_mad": -10.266,
+      "is_unusual": true,
+      "isolation_forest_flag": true,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-09-12",
+      "market": "Pacific Asia",
+      "metric": "order_volume",
+      "expected_range": [
+        1929.1317,
+        3101.8683
+      ],
+      "observed_value": 831.0,
+      "record_count": 374,
+      "z_mad": -10.055,
+      "is_unusual": true,
+      "isolation_forest_flag": true,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-09-19",
+      "market": "Pacific Asia",
+      "metric": "order_volume",
+      "expected_range": [
+        1416.4508,
+        3559.5491
+      ],
+      "observed_value": 654.0,
+      "record_count": 292,
+      "z_mad": -5.99,
+      "is_unusual": true,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-11-06",
+      "market": "Pacific Asia",
+      "metric": "order_volume",
+      "expected_range": [
+        499.0595,
+        1126.9406
+      ],
+      "observed_value": 140.0,
+      "record_count": 140,
+      "z_mad": -7.503,
+      "is_unusual": true,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-11-13",
+      "market": "Pacific Asia",
+      "metric": "order_volume",
+      "expected_range": [
+        499.0595,
+        1126.9406
+      ],
+      "observed_value": 480.0,
+      "record_count": 480,
+      "z_mad": -3.712,
+      "is_unusual": true,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-08-22",
+      "market": "USCA",
+      "metric": "order_volume",
+      "expected_range": [
+        2379.6123,
+        2867.3877
+      ],
+      "observed_value": 1483.0,
+      "record_count": 669,
+      "z_mad": -16.367,
+      "is_unusual": true,
+      "isolation_forest_flag": true,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-08-29",
+      "market": "USCA",
+      "metric": "order_volume",
+      "expected_range": [
+        2281.1813,
+        2929.8187
+      ],
+      "observed_value": 118.0,
+      "record_count": 55,
+      "z_mad": -26.845,
+      "is_unusual": true,
+      "isolation_forest_flag": true,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-08-29",
+      "market": "USCA",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4563,
+        0.6302
+      ],
+      "observed_value": 0.3636,
+      "record_count": 55,
+      "z_mad": -7.23,
+      "is_unusual": true,
+      "isolation_forest_flag": true,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-09-05",
+      "market": "USCA",
+      "metric": "order_volume",
+      "expected_range": [
+        2268.2085,
+        2942.7915
+      ],
+      "observed_value": 94.0,
+      "record_count": 40,
+      "z_mad": -26.061,
+      "is_unusual": true,
+      "isolation_forest_flag": true,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-09-05",
+      "market": "USCA",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4483,
+        0.6266
+      ],
+      "observed_value": 0.725,
+      "record_count": 40,
+      "z_mad": 7.363,
+      "is_unusual": true,
+      "isolation_forest_flag": true,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-09-12",
+      "market": "USCA",
+      "metric": "order_volume",
+      "expected_range": [
+        2268.2085,
+        2942.7915
+      ],
+      "observed_value": 67.0,
+      "record_count": 31,
+      "z_mad": -26.341,
+      "is_unusual": true,
+      "isolation_forest_flag": true,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-09-19",
+      "market": "USCA",
+      "metric": "order_volume",
+      "expected_range": [
+        2197.0338,
+        2990.9662
+      ],
+      "observed_value": 147.0,
+      "record_count": 60,
+      "z_mad": -21.575,
+      "is_unusual": true,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-09-26",
+      "market": "USCA",
+      "metric": "order_volume",
+      "expected_range": [
+        1935.6462,
+        3217.3538
+      ],
+      "observed_value": 100.0,
+      "record_count": 45,
+      "z_mad": -13.525,
+      "is_unusual": true,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-10-10",
+      "market": "USCA",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.3212,
+        0.7487
+      ],
+      "observed_value": 0.0667,
+      "record_count": 15,
+      "z_mad": -7.668,
+      "is_unusual": true,
+      "isolation_forest_flag": true,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-10-24",
+      "market": "USCA",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.1874,
+        0.8655
+      ],
+      "observed_value": 0.0,
+      "record_count": 4,
+      "z_mad": -5.434,
+      "is_unusual": true,
+      "isolation_forest_flag": true,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-01-16",
+      "market": "USCA",
+      "metric": "order_volume",
+      "expected_range": [
+        53.4199,
+        167.5801
+      ],
+      "observed_value": 2.0,
+      "record_count": 2,
+      "z_mad": -6.653,
+      "is_unusual": true,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    }
+  ],
+  "all_observations": [
+    {
+      "week": "2016-10-03",
+      "market": "Africa",
+      "metric": "order_volume",
+      "expected_range": [
+        893.4794,
+        1635.5206
+      ],
+      "observed_value": 973.0,
+      "record_count": 436,
+      "z_mad": -2.75,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-10-03",
+      "market": "Africa",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.3719,
+        0.6976
+      ],
+      "observed_value": 0.4656,
+      "record_count": 436,
+      "z_mad": -1.486,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-10-10",
+      "market": "Africa",
+      "metric": "order_volume",
+      "expected_range": [
+        771.981,
+        1706.019
+      ],
+      "observed_value": 1319.0,
+      "record_count": 589,
+      "z_mad": 0.6,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-10-10",
+      "market": "Africa",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.3343,
+        0.7341
+      ],
+      "observed_value": 0.5246,
+      "record_count": 589,
+      "z_mad": -0.168,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-10-17",
+      "market": "Africa",
+      "metric": "order_volume",
+      "expected_range": [
+        893.4794,
+        1635.5206
+      ],
+      "observed_value": 1246.0,
+      "record_count": 579,
+      "z_mad": -0.175,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-10-17",
+      "market": "Africa",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.3665,
+        0.6923
+      ],
+      "observed_value": 0.5268,
+      "record_count": 579,
+      "z_mad": -0.057,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-10-24",
+      "market": "Africa",
+      "metric": "order_volume",
+      "expected_range": [
+        867.1957,
+        1624.8043
+      ],
+      "observed_value": 1172.0,
+      "record_count": 532,
+      "z_mad": -0.684,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-10-24",
+      "market": "Africa",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.3654,
+        0.6882
+      ],
+      "observed_value": 0.5865,
+      "record_count": 532,
+      "z_mad": 1.295,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-10-31",
+      "market": "Africa",
+      "metric": "order_volume",
+      "expected_range": [
+        861.1011,
+        1623.8989
+      ],
+      "observed_value": 1231.0,
+      "record_count": 572,
+      "z_mad": -0.106,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-10-31",
+      "market": "Africa",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.3676,
+        0.6934
+      ],
+      "observed_value": 0.5559,
+      "record_count": 572,
+      "z_mad": 0.547,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-11-07",
+      "market": "Africa",
+      "metric": "order_volume",
+      "expected_range": [
+        891.3303,
+        1586.6697
+      ],
+      "observed_value": 1234.0,
+      "record_count": 570,
+      "z_mad": -0.05,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-11-07",
+      "market": "Africa",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4084,
+        0.66
+      ],
+      "observed_value": 0.5386,
+      "record_count": 570,
+      "z_mad": 0.122,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-11-14",
+      "market": "Africa",
+      "metric": "order_volume",
+      "expected_range": [
+        930.3431,
+        1542.6569
+      ],
+      "observed_value": 1190.0,
+      "record_count": 532,
+      "z_mad": -0.532,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-11-14",
+      "market": "Africa",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4182,
+        0.6513
+      ],
+      "observed_value": 0.5883,
+      "record_count": 532,
+      "z_mad": 1.61,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-11-21",
+      "market": "Africa",
+      "metric": "order_volume",
+      "expected_range": [
+        966.6668,
+        1506.3332
+      ],
+      "observed_value": 1235.0,
+      "record_count": 554,
+      "z_mad": -0.019,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-11-21",
+      "market": "Africa",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.3799,
+        0.6929
+      ],
+      "observed_value": 0.5217,
+      "record_count": 554,
+      "z_mad": -0.33,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-11-28",
+      "market": "Africa",
+      "metric": "order_volume",
+      "expected_range": [
+        964.6668,
+        1504.3332
+      ],
+      "observed_value": 1227.0,
+      "record_count": 555,
+      "z_mad": -0.097,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-11-28",
+      "market": "Africa",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4285,
+        0.6443
+      ],
+      "observed_value": 0.5712,
+      "record_count": 555,
+      "z_mad": 1.128,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-12-05",
+      "market": "Africa",
+      "metric": "order_volume",
+      "expected_range": [
+        975.045,
+        1493.955
+      ],
+      "observed_value": 1209.0,
+      "record_count": 509,
+      "z_mad": -0.344,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-12-05",
+      "market": "Africa",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4188,
+        0.6757
+      ],
+      "observed_value": 0.5167,
+      "record_count": 509,
+      "z_mad": -0.833,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-12-12",
+      "market": "Africa",
+      "metric": "order_volume",
+      "expected_range": [
+        1061.2597,
+        1403.7403
+      ],
+      "observed_value": 1435.0,
+      "record_count": 654,
+      "z_mad": 4.139,
+      "is_unusual": true,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-12-12",
+      "market": "Africa",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.3725,
+        0.6929
+      ],
+      "observed_value": 0.6269,
+      "record_count": 654,
+      "z_mad": 2.059,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-12-19",
+      "market": "Africa",
+      "metric": "order_volume",
+      "expected_range": [
+        1061.2597,
+        1403.7403
+      ],
+      "observed_value": 1245.0,
+      "record_count": 571,
+      "z_mad": 0.255,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-12-19",
+      "market": "Africa",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.3725,
+        0.6929
+      ],
+      "observed_value": 0.6427,
+      "record_count": 571,
+      "z_mad": 2.404,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-12-26",
+      "market": "Africa",
+      "metric": "order_volume",
+      "expected_range": [
+        1136.5016,
+        1328.4984
+      ],
+      "observed_value": 1161.0,
+      "record_count": 528,
+      "z_mad": -2.607,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-12-26",
+      "market": "Africa",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4015,
+        0.693
+      ],
+      "observed_value": 0.5871,
+      "record_count": 528,
+      "z_mad": 0.957,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-01-02",
+      "market": "Africa",
+      "metric": "order_volume",
+      "expected_range": [
+        1136.5016,
+        1328.4984
+      ],
+      "observed_value": 1117.0,
+      "record_count": 507,
+      "z_mad": -4.211,
+      "is_unusual": true,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-01-02",
+      "market": "Africa",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4033,
+        0.7238
+      ],
+      "observed_value": 0.5187,
+      "record_count": 507,
+      "z_mad": -0.979,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-01-09",
+      "market": "Africa",
+      "metric": "order_volume",
+      "expected_range": [
+        1133.0016,
+        1324.9984
+      ],
+      "observed_value": 1162.0,
+      "record_count": 536,
+      "z_mad": -2.443,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-01-09",
+      "market": "Africa",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4033,
+        0.7238
+      ],
+      "observed_value": 0.5243,
+      "record_count": 536,
+      "z_mad": -0.859,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-01-16",
+      "market": "Africa",
+      "metric": "order_volume",
+      "expected_range": [
+        1075.2998,
+        1360.7002
+      ],
+      "observed_value": 348.0,
+      "record_count": 146,
+      "z_mad": -21.338,
+      "is_unusual": true,
+      "isolation_forest_flag": true,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-01-16",
+      "market": "Africa",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.3968,
+        0.7303
+      ],
+      "observed_value": 0.3767,
+      "record_count": 146,
+      "z_mad": -3.922,
+      "is_unusual": true,
+      "isolation_forest_flag": true,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2015-07-06",
+      "market": "Europe",
+      "metric": "order_volume",
+      "expected_range": [
+        1963.6189,
+        3219.3811
+      ],
+      "observed_value": 2646.0,
+      "record_count": 1203,
+      "z_mad": 0.304,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2015-07-06",
+      "market": "Europe",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.466,
+        0.6257
+      ],
+      "observed_value": 0.581,
+      "record_count": 1203,
+      "z_mad": 1.542,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2015-07-13",
+      "market": "Europe",
+      "metric": "order_volume",
+      "expected_range": [
+        2064.8208,
+        3227.1792
+      ],
+      "observed_value": 2755.0,
+      "record_count": 1244,
+      "z_mad": 0.656,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2015-07-13",
+      "market": "Europe",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4462,
+        0.6544
+      ],
+      "observed_value": 0.5635,
+      "record_count": 1244,
+      "z_mad": 0.445,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2015-07-20",
+      "market": "Europe",
+      "metric": "order_volume",
+      "expected_range": [
+        2074.1044,
+        3220.8956
+      ],
+      "observed_value": 2570.0,
+      "record_count": 1171,
+      "z_mad": -0.473,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2015-07-20",
+      "market": "Europe",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4584,
+        0.6554
+      ],
+      "observed_value": 0.5371,
+      "record_count": 1171,
+      "z_mad": -0.702,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2015-07-27",
+      "market": "Europe",
+      "metric": "order_volume",
+      "expected_range": [
+        2080.3881,
+        3211.6119
+      ],
+      "observed_value": 2597.0,
+      "record_count": 1180,
+      "z_mad": -0.303,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2015-07-27",
+      "market": "Europe",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4678,
+        0.6328
+      ],
+      "observed_value": 0.5254,
+      "record_count": 1180,
+      "z_mad": -1.055,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2015-08-03",
+      "market": "Europe",
+      "metric": "order_volume",
+      "expected_range": [
+        2164.8592,
+        3078.1408
+      ],
+      "observed_value": 2599.0,
+      "record_count": 1189,
+      "z_mad": -0.172,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2015-08-03",
+      "market": "Europe",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4501,
+        0.6417
+      ],
+      "observed_value": 0.5593,
+      "record_count": 1189,
+      "z_mad": 0.491,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2015-08-10",
+      "market": "Europe",
+      "metric": "order_volume",
+      "expected_range": [
+        2261.7085,
+        2936.2915
+      ],
+      "observed_value": 2650.0,
+      "record_count": 1181,
+      "z_mad": 0.529,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2015-08-10",
+      "market": "Europe",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4678,
+        0.6328
+      ],
+      "observed_value": 0.5614,
+      "record_count": 1181,
+      "z_mad": 0.471,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2015-08-17",
+      "market": "Europe",
+      "metric": "order_volume",
+      "expected_range": [
+        2259.263,
+        2985.737
+      ],
+      "observed_value": 2527.0,
+      "record_count": 1167,
+      "z_mad": -0.92,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2015-08-17",
+      "market": "Europe",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4687,
+        0.6409
+      ],
+      "observed_value": 0.5656,
+      "record_count": 1167,
+      "z_mad": 0.437,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2015-08-24",
+      "market": "Europe",
+      "metric": "order_volume",
+      "expected_range": [
+        2259.263,
+        2985.737
+      ],
+      "observed_value": 2688.0,
+      "record_count": 1205,
+      "z_mad": 0.631,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2015-08-24",
+      "market": "Europe",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4798,
+        0.6297
+      ],
+      "observed_value": 0.5378,
+      "record_count": 1205,
+      "z_mad": -0.795,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2015-08-31",
+      "market": "Europe",
+      "metric": "order_volume",
+      "expected_range": [
+        2225.5338,
+        3019.4662
+      ],
+      "observed_value": 2697.0,
+      "record_count": 1242,
+      "z_mad": 0.657,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2015-08-31",
+      "market": "Europe",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4708,
+        0.621
+      ],
+      "observed_value": 0.5749,
+      "record_count": 1242,
+      "z_mad": 1.352,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2015-09-07",
+      "market": "Europe",
+      "metric": "order_volume",
+      "expected_range": [
+        2354.8158,
+        2941.1842
+      ],
+      "observed_value": 2586.0,
+      "record_count": 1180,
+      "z_mad": -0.74,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2015-09-07",
+      "market": "Europe",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4648,
+        0.6447
+      ],
+      "observed_value": 0.5212,
+      "record_count": 1180,
+      "z_mad": -1.307,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2015-09-14",
+      "market": "Europe",
+      "metric": "order_volume",
+      "expected_range": [
+        2316.3431,
+        2928.6569
+      ],
+      "observed_value": 2639.0,
+      "record_count": 1178,
+      "z_mad": 0.189,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2015-09-14",
+      "market": "Europe",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4648,
+        0.6447
+      ],
+      "observed_value": 0.5883,
+      "record_count": 1178,
+      "z_mad": 1.303,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2015-09-21",
+      "market": "Europe",
+      "metric": "order_volume",
+      "expected_range": [
+        2383.045,
+        2901.955
+      ],
+      "observed_value": 2796.0,
+      "record_count": 1220,
+      "z_mad": 2.071,
+      "is_unusual": false,
+      "isolation_forest_flag": true,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2015-09-21",
+      "market": "Europe",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4689,
+        0.6518
+      ],
+      "observed_value": 0.5926,
+      "record_count": 1220,
+      "z_mad": 1.236,
+      "is_unusual": false,
+      "isolation_forest_flag": true,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2015-09-28",
+      "market": "Europe",
+      "metric": "order_volume",
+      "expected_range": [
+        2383.045,
+        2901.955
+      ],
+      "observed_value": 2605.0,
+      "record_count": 1207,
+      "z_mad": -0.506,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2015-09-28",
+      "market": "Europe",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4501,
+        0.6748
+      ],
+      "observed_value": 0.5427,
+      "record_count": 1207,
+      "z_mad": -0.616,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2015-10-05",
+      "market": "Europe",
+      "metric": "order_volume",
+      "expected_range": [
+        2393.6796,
+        2850.3204
+      ],
+      "observed_value": 2670.0,
+      "record_count": 1181,
+      "z_mad": 0.736,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2015-10-05",
+      "market": "Europe",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4559,
+        0.6648
+      ],
+      "observed_value": 0.5174,
+      "record_count": 1181,
+      "z_mad": -1.44,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2015-10-12",
+      "market": "Europe",
+      "metric": "order_volume",
+      "expected_range": [
+        2404.0578,
+        2839.9422
+      ],
+      "observed_value": 2637.0,
+      "record_count": 1201,
+      "z_mad": 0.241,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2015-10-12",
+      "market": "Europe",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4512,
+        0.6508
+      ],
+      "observed_value": 0.5987,
+      "record_count": 1201,
+      "z_mad": 1.672,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2015-10-19",
+      "market": "Europe",
+      "metric": "order_volume",
+      "expected_range": [
+        2430.436,
+        2845.564
+      ],
+      "observed_value": 1925.0,
+      "record_count": 859,
+      "z_mad": -12.023,
+      "is_unusual": true,
+      "isolation_forest_flag": true,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2015-10-19",
+      "market": "Europe",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4292,
+        0.6914
+      ],
+      "observed_value": 0.532,
+      "record_count": 859,
+      "z_mad": -0.756,
+      "is_unusual": false,
+      "isolation_forest_flag": true,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-08-22",
+      "market": "Europe",
+      "metric": "order_volume",
+      "expected_range": [
+        2407.0851,
+        2868.9149
+      ],
+      "observed_value": 120.0,
+      "record_count": 58,
+      "z_mad": -38.166,
+      "is_unusual": true,
+      "isolation_forest_flag": true,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-08-22",
+      "market": "Europe",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4292,
+        0.6914
+      ],
+      "observed_value": 0.3966,
+      "record_count": 58,
+      "z_mad": -4.373,
+      "is_unusual": true,
+      "isolation_forest_flag": true,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-08-29",
+      "market": "Europe",
+      "metric": "order_volume",
+      "expected_range": [
+        2373.3559,
+        2902.6441
+      ],
+      "observed_value": 441.0,
+      "record_count": 186,
+      "z_mad": -29.056,
+      "is_unusual": true,
+      "isolation_forest_flag": true,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-08-29",
+      "market": "Europe",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4127,
+        0.6913
+      ],
+      "observed_value": 0.5968,
+      "record_count": 186,
+      "z_mad": 1.124,
+      "is_unusual": false,
+      "isolation_forest_flag": true,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-09-05",
+      "market": "Europe",
+      "metric": "order_volume",
+      "expected_range": [
+        2249.9794,
+        2992.0206
+      ],
+      "observed_value": 427.0,
+      "record_count": 195,
+      "z_mad": -20.697,
+      "is_unusual": true,
+      "isolation_forest_flag": true,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-09-05",
+      "market": "Europe",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.38,
+        0.7282
+      ],
+      "observed_value": 0.6718,
+      "record_count": 195,
+      "z_mad": 2.366,
+      "is_unusual": false,
+      "isolation_forest_flag": true,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-09-12",
+      "market": "Europe",
+      "metric": "order_volume",
+      "expected_range": [
+        2249.9794,
+        2992.0206
+      ],
+      "observed_value": 382.0,
+      "record_count": 179,
+      "z_mad": -21.121,
+      "is_unusual": true,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-09-12",
+      "market": "Europe",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.3734,
+        0.7441
+      ],
+      "observed_value": 0.5307,
+      "record_count": 179,
+      "z_mad": -0.53,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-09-19",
+      "market": "Europe",
+      "metric": "order_volume",
+      "expected_range": [
+        1811.9459,
+        3379.0541
+      ],
+      "observed_value": 468.0,
+      "record_count": 216,
+      "z_mad": -9.503,
+      "is_unusual": true,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-09-19",
+      "market": "Europe",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.3734,
+        0.7441
+      ],
+      "observed_value": 0.6111,
+      "record_count": 216,
+      "z_mad": 0.988,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-09-26",
+      "market": "Europe",
+      "metric": "order_volume",
+      "expected_range": [
+        0.0,
+        4733.2952
+      ],
+      "observed_value": 525.0,
+      "record_count": 227,
+      "z_mad": -2.444,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-09-26",
+      "market": "Europe",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.3885,
+        0.7425
+      ],
+      "observed_value": 0.5903,
+      "record_count": 227,
+      "z_mad": 0.491,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-10-03",
+      "market": "Europe",
+      "metric": "order_volume",
+      "expected_range": [
+        0.0,
+        6279.1834
+      ],
+      "observed_value": 444.0,
+      "record_count": 191,
+      "z_mad": -0.541,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-10-03",
+      "market": "Europe",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4117,
+        0.7669
+      ],
+      "observed_value": 0.6702,
+      "record_count": 191,
+      "z_mad": 1.594,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-10-10",
+      "market": "Europe",
+      "metric": "order_volume",
+      "expected_range": [
+        0.0,
+        1770.4241
+      ],
+      "observed_value": 530.0,
+      "record_count": 242,
+      "z_mad": 0.092,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-10-10",
+      "market": "Europe",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.3106,
+        0.8723
+      ],
+      "observed_value": 0.5413,
+      "record_count": 242,
+      "z_mad": -0.625,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-10-17",
+      "market": "Europe",
+      "metric": "order_volume",
+      "expected_range": [
+        19.1028,
+        973.8972
+      ],
+      "observed_value": 497.0,
+      "record_count": 224,
+      "z_mad": 0.004,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-10-17",
+      "market": "Europe",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.3843,
+        0.7487
+      ],
+      "observed_value": 0.5982,
+      "record_count": 224,
+      "z_mad": 0.609,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-10-24",
+      "market": "Europe",
+      "metric": "order_volume",
+      "expected_range": [
+        215.2613,
+        749.7387
+      ],
+      "observed_value": 488.0,
+      "record_count": 215,
+      "z_mad": 0.072,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-10-24",
+      "market": "Europe",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.2984,
+        0.8887
+      ],
+      "observed_value": 0.5116,
+      "record_count": 215,
+      "z_mad": -0.971,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-10-31",
+      "market": "Europe",
+      "metric": "order_volume",
+      "expected_range": [
+        223.7341,
+        732.2659
+      ],
+      "observed_value": 495.0,
+      "record_count": 225,
+      "z_mad": 0.234,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-10-31",
+      "market": "Europe",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.2984,
+        0.8887
+      ],
+      "observed_value": 0.5911,
+      "record_count": 225,
+      "z_mad": -0.029,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-11-07",
+      "market": "Europe",
+      "metric": "order_volume",
+      "expected_range": [
+        260.0578,
+        695.9422
+      ],
+      "observed_value": 462.0,
+      "record_count": 222,
+      "z_mad": -0.257,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-11-07",
+      "market": "Europe",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.3103,
+        0.8711
+      ],
+      "observed_value": 0.518,
+      "record_count": 222,
+      "z_mad": -0.907,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-11-14",
+      "market": "Europe",
+      "metric": "order_volume",
+      "expected_range": [
+        304.1379,
+        625.8621
+      ],
+      "observed_value": 616.0,
+      "record_count": 268,
+      "z_mad": 3.285,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-11-14",
+      "market": "Europe",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.3069,
+        0.8745
+      ],
+      "observed_value": 0.5448,
+      "record_count": 268,
+      "z_mad": -0.567,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-11-21",
+      "market": "Europe",
+      "metric": "order_volume",
+      "expected_range": [
+        293.787,
+        662.213
+      ],
+      "observed_value": 472.0,
+      "record_count": 204,
+      "z_mad": -0.114,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-11-21",
+      "market": "Europe",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.3434,
+        0.838
+      ],
+      "observed_value": 0.5392,
+      "record_count": 204,
+      "z_mad": -0.729,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-11-28",
+      "market": "Europe",
+      "metric": "order_volume",
+      "expected_range": [
+        339.8943,
+        620.1057
+      ],
+      "observed_value": 638.0,
+      "record_count": 286,
+      "z_mad": 3.947,
+      "is_unusual": true,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-11-28",
+      "market": "Europe",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.3924,
+        0.7426
+      ],
+      "observed_value": 0.535,
+      "record_count": 286,
+      "z_mad": -0.651,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-12-05",
+      "market": "Europe",
+      "metric": "order_volume",
+      "expected_range": [
+        328.0434,
+        654.9566
+      ],
+      "observed_value": 589.0,
+      "record_count": 256,
+      "z_mad": 2.088,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-12-05",
+      "market": "Europe",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.3966,
+        0.6895
+      ],
+      "observed_value": 0.5078,
+      "record_count": 256,
+      "z_mad": -0.842,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-12-12",
+      "market": "Europe",
+      "metric": "order_volume",
+      "expected_range": [
+        332.5434,
+        659.4566
+      ],
+      "observed_value": 320.0,
+      "record_count": 158,
+      "z_mad": -3.769,
+      "is_unusual": true,
+      "isolation_forest_flag": true,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-12-12",
+      "market": "Europe",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.3701,
+        0.716
+      ],
+      "observed_value": 0.4304,
+      "record_count": 158,
+      "z_mad": -2.28,
+      "is_unusual": false,
+      "isolation_forest_flag": true,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-12-19",
+      "market": "Europe",
+      "metric": "order_volume",
+      "expected_range": [
+        319.5706,
+        672.4294
+      ],
+      "observed_value": 371.0,
+      "record_count": 163,
+      "z_mad": -2.48,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-12-19",
+      "market": "Europe",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.3817,
+        0.6988
+      ],
+      "observed_value": 0.4908,
+      "record_count": 163,
+      "z_mad": -1.092,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-12-26",
+      "market": "Europe",
+      "metric": "order_volume",
+      "expected_range": [
+        268.3687,
+        714.6313
+      ],
+      "observed_value": 419.0,
+      "record_count": 179,
+      "z_mad": -1.137,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-12-26",
+      "market": "Europe",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.3951,
+        0.6791
+      ],
+      "observed_value": 0.5419,
+      "record_count": 179,
+      "z_mad": 0.119,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-01-02",
+      "market": "Europe",
+      "metric": "order_volume",
+      "expected_range": [
+        203.505,
+        779.495
+      ],
+      "observed_value": 443.0,
+      "record_count": 214,
+      "z_mad": -0.589,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-01-02",
+      "market": "Europe",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4215,
+        0.6526
+      ],
+      "observed_value": 0.528,
+      "record_count": 214,
+      "z_mad": -0.274,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-01-09",
+      "market": "Europe",
+      "metric": "order_volume",
+      "expected_range": [
+        225.7341,
+        734.2659
+      ],
+      "observed_value": 499.0,
+      "record_count": 221,
+      "z_mad": 0.262,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-01-09",
+      "market": "Europe",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.445,
+        0.618
+      ],
+      "observed_value": 0.6199,
+      "record_count": 221,
+      "z_mad": 3.575,
+      "is_unusual": true,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-01-16",
+      "market": "Europe",
+      "metric": "order_volume",
+      "expected_range": [
+        225.7341,
+        734.2659
+      ],
+      "observed_value": 256.0,
+      "record_count": 106,
+      "z_mad": -3.083,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-01-16",
+      "market": "Europe",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.445,
+        0.618
+      ],
+      "observed_value": 0.6038,
+      "record_count": 106,
+      "z_mad": 2.923,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-06-12",
+      "market": "Europe",
+      "metric": "order_volume",
+      "expected_range": [
+        93.3848,
+        840.6152
+      ],
+      "observed_value": 271.0,
+      "record_count": 145,
+      "z_mad": -1.836,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-06-12",
+      "market": "Europe",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4116,
+        0.6625
+      ],
+      "observed_value": 0.5724,
+      "record_count": 145,
+      "z_mad": 0.986,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-06-19",
+      "market": "Europe",
+      "metric": "order_volume",
+      "expected_range": [
+        0.0,
+        1007.7337
+      ],
+      "observed_value": 2523.0,
+      "record_count": 1207,
+      "z_mad": 13.052,
+      "is_unusual": true,
+      "isolation_forest_flag": true,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-06-19",
+      "market": "Europe",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4116,
+        0.6625
+      ],
+      "observed_value": 0.5095,
+      "record_count": 1207,
+      "z_mad": -0.769,
+      "is_unusual": false,
+      "isolation_forest_flag": true,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-06-26",
+      "market": "Europe",
+      "metric": "order_volume",
+      "expected_range": [
+        0.0,
+        1155.434
+      ],
+      "observed_value": 2505.0,
+      "record_count": 1187,
+      "z_mad": 10.268,
+      "is_unusual": true,
+      "isolation_forest_flag": true,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-06-26",
+      "market": "Europe",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.3896,
+        0.6846
+      ],
+      "observed_value": 0.5476,
+      "record_count": 1187,
+      "z_mad": 0.249,
+      "is_unusual": false,
+      "isolation_forest_flag": true,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-07-03",
+      "market": "Europe",
+      "metric": "order_volume",
+      "expected_range": [
+        0.0,
+        1155.434
+      ],
+      "observed_value": 2520.0,
+      "record_count": 1208,
+      "z_mad": 10.343,
+      "is_unusual": true,
+      "isolation_forest_flag": true,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-07-03",
+      "market": "Europe",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.3896,
+        0.6846
+      ],
+      "observed_value": 0.6151,
+      "record_count": 1208,
+      "z_mad": 1.851,
+      "is_unusual": false,
+      "isolation_forest_flag": true,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-07-10",
+      "market": "Europe",
+      "metric": "order_volume",
+      "expected_range": [
+        0.0,
+        1296.0669
+      ],
+      "observed_value": 2404.0,
+      "record_count": 1163,
+      "z_mad": 8.2,
+      "is_unusual": true,
+      "isolation_forest_flag": true,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-07-10",
+      "market": "Europe",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.3708,
+        0.706
+      ],
+      "observed_value": 0.546,
+      "record_count": 1163,
+      "z_mad": 0.158,
+      "is_unusual": false,
+      "isolation_forest_flag": true,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-07-17",
+      "market": "Europe",
+      "metric": "order_volume",
+      "expected_range": [
+        0.0,
+        1381.687
+      ],
+      "observed_value": 2597.0,
+      "record_count": 1241,
+      "z_mad": 8.171,
+      "is_unusual": true,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-07-17",
+      "market": "Europe",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.3609,
+        0.727
+      ],
+      "observed_value": 0.527,
+      "record_count": 1241,
+      "z_mad": -0.324,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-07-24",
+      "market": "Europe",
+      "metric": "order_volume",
+      "expected_range": [
+        0.0,
+        1547.7382
+      ],
+      "observed_value": 2409.0,
+      "record_count": 1157,
+      "z_mad": 6.3,
+      "is_unusual": true,
+      "isolation_forest_flag": true,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-07-24",
+      "market": "Europe",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.3808,
+        0.7071
+      ],
+      "observed_value": 0.5169,
+      "record_count": 1157,
+      "z_mad": -0.581,
+      "is_unusual": false,
+      "isolation_forest_flag": true,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-07-31",
+      "market": "Europe",
+      "metric": "order_volume",
+      "expected_range": [
+        0.0,
+        6957.1351
+      ],
+      "observed_value": 2495.0,
+      "record_count": 1196,
+      "z_mad": 0.663,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-07-31",
+      "market": "Europe",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.3998,
+        0.6881
+      ],
+      "observed_value": 0.5535,
+      "record_count": 1196,
+      "z_mad": 0.232,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-08-07",
+      "market": "Europe",
+      "metric": "order_volume",
+      "expected_range": [
+        1609.9732,
+        3203.0269
+      ],
+      "observed_value": 2462.0,
+      "record_count": 1185,
+      "z_mad": 0.244,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-08-07",
+      "market": "Europe",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.429,
+        0.6646
+      ],
+      "observed_value": 0.5215,
+      "record_count": 1185,
+      "z_mad": -0.751,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-08-14",
+      "market": "Europe",
+      "metric": "order_volume",
+      "expected_range": [
+        1989.2374,
+        2881.7626
+      ],
+      "observed_value": 2425.0,
+      "record_count": 1177,
+      "z_mad": -0.082,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-08-14",
+      "market": "Europe",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4148,
+        0.6788
+      ],
+      "observed_value": 0.5692,
+      "record_count": 1177,
+      "z_mad": 0.595,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-08-21",
+      "market": "Europe",
+      "metric": "order_volume",
+      "expected_range": [
+        2085.4521,
+        2801.5479
+      ],
+      "observed_value": 2572.0,
+      "record_count": 1250,
+      "z_mad": 1.256,
+      "is_unusual": false,
+      "isolation_forest_flag": true,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-08-21",
+      "market": "Europe",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4141,
+        0.687
+      ],
+      "observed_value": 0.6,
+      "record_count": 1250,
+      "z_mad": 1.268,
+      "is_unusual": false,
+      "isolation_forest_flag": true,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-08-28",
+      "market": "Europe",
+      "metric": "order_volume",
+      "expected_range": [
+        2159.3704,
+        2797.6296
+      ],
+      "observed_value": 2652.0,
+      "record_count": 1197,
+      "z_mad": 1.903,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-08-28",
+      "market": "Europe",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4141,
+        0.687
+      ],
+      "observed_value": 0.5589,
+      "record_count": 1197,
+      "z_mad": 0.214,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-09-04",
+      "market": "Europe",
+      "metric": "order_volume",
+      "expected_range": [
+        2118.6011,
+        2881.3989
+      ],
+      "observed_value": 2469.0,
+      "record_count": 1181,
+      "z_mad": -0.284,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-09-04",
+      "market": "Europe",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4327,
+        0.6684
+      ],
+      "observed_value": 0.5089,
+      "record_count": 1181,
+      "z_mad": -1.237,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-09-11",
+      "market": "Europe",
+      "metric": "order_volume",
+      "expected_range": [
+        2214.5995,
+        2785.4005
+      ],
+      "observed_value": 2381.0,
+      "record_count": 1244,
+      "z_mad": -1.459,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-09-11",
+      "market": "Europe",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.423,
+        0.6706
+      ],
+      "observed_value": 0.5161,
+      "record_count": 1244,
+      "z_mad": -0.868,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-09-18",
+      "market": "Europe",
+      "metric": "order_volume",
+      "expected_range": [
+        2144.7085,
+        2819.2915
+      ],
+      "observed_value": 2413.0,
+      "record_count": 1190,
+      "z_mad": -0.716,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-09-18",
+      "market": "Europe",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.423,
+        0.6706
+      ],
+      "observed_value": 0.5882,
+      "record_count": 1190,
+      "z_mad": 1.171,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-09-25",
+      "market": "Europe",
+      "metric": "order_volume",
+      "expected_range": [
+        2177.505,
+        2753.495
+      ],
+      "observed_value": 2398.0,
+      "record_count": 1203,
+      "z_mad": -0.82,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-09-25",
+      "market": "Europe",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.3911,
+        0.7084
+      ],
+      "observed_value": 0.5461,
+      "record_count": 1203,
+      "z_mad": -0.08,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-10-02",
+      "market": "Europe",
+      "metric": "order_volume",
+      "expected_range": [
+        2222.9632,
+        2664.0368
+      ],
+      "observed_value": 582.0,
+      "record_count": 515,
+      "z_mad": -29.543,
+      "is_unusual": true,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-10-02",
+      "market": "Europe",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4222,
+        0.6699
+      ],
+      "observed_value": 0.5301,
+      "record_count": 515,
+      "z_mad": -0.451,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-10-09",
+      "market": "Europe",
+      "metric": "order_volume",
+      "expected_range": [
+        2191.8286,
+        2695.1714
+      ],
+      "observed_value": 479.0,
+      "record_count": 479,
+      "z_mad": -27.32,
+      "is_unusual": true,
+      "isolation_forest_flag": true,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-10-09",
+      "market": "Europe",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.429,
+        0.6472
+      ],
+      "observed_value": 0.618,
+      "record_count": 479,
+      "z_mad": 2.562,
+      "is_unusual": false,
+      "isolation_forest_flag": true,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-10-16",
+      "market": "Europe",
+      "metric": "order_volume",
+      "expected_range": [
+        2177.7069,
+        2660.2931
+      ],
+      "observed_value": 480.0,
+      "record_count": 480,
+      "z_mad": -28.126,
+      "is_unusual": true,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-10-16",
+      "market": "Europe",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.3908,
+        0.7088
+      ],
+      "observed_value": 0.5104,
+      "record_count": 480,
+      "z_mad": -0.868,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-10-23",
+      "market": "Europe",
+      "metric": "order_volume",
+      "expected_range": [
+        2092.0867,
+        2745.9133
+      ],
+      "observed_value": 479.0,
+      "record_count": 479,
+      "z_mad": -20.77,
+      "is_unusual": true,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-10-23",
+      "market": "Europe",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.3888,
+        0.7108
+      ],
+      "observed_value": 0.5198,
+      "record_count": 479,
+      "z_mad": -0.652,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-10-30",
+      "market": "Europe",
+      "metric": "order_volume",
+      "expected_range": [
+        1808.7535,
+        3002.2465
+      ],
+      "observed_value": 480.0,
+      "record_count": 480,
+      "z_mad": -11.293,
+      "is_unusual": true,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-10-30",
+      "market": "Europe",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4091,
+        0.6672
+      ],
+      "observed_value": 0.5542,
+      "record_count": 480,
+      "z_mad": 0.435,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-11-06",
+      "market": "Europe",
+      "metric": "order_volume",
+      "expected_range": [
+        1234.9253,
+        3544.0747
+      ],
+      "observed_value": 339.0,
+      "record_count": 339,
+      "z_mad": -6.216,
+      "is_unusual": true,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-11-06",
+      "market": "Europe",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.3831,
+        0.7172
+      ],
+      "observed_value": 0.5487,
+      "record_count": 339,
+      "z_mad": -0.031,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2015-02-16",
+      "market": "LATAM",
+      "metric": "order_volume",
+      "expected_range": [
+        2201.872,
+        3032.128
+      ],
+      "observed_value": 2706.0,
+      "record_count": 1188,
+      "z_mad": 0.75,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2015-02-16",
+      "market": "LATAM",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4842,
+        0.6242
+      ],
+      "observed_value": 0.5152,
+      "record_count": 1188,
+      "z_mad": -1.953,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2015-02-23",
+      "market": "LATAM",
+      "metric": "order_volume",
+      "expected_range": [
+        2173.4682,
+        3190.5318
+      ],
+      "observed_value": 2713.0,
+      "record_count": 1214,
+      "z_mad": 0.213,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2015-02-23",
+      "market": "LATAM",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4809,
+        0.6217
+      ],
+      "observed_value": 0.5601,
+      "record_count": 1214,
+      "z_mad": 0.438,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2015-03-02",
+      "market": "LATAM",
+      "metric": "order_volume",
+      "expected_range": [
+        2374.8704,
+        3013.1296
+      ],
+      "observed_value": 2801.0,
+      "record_count": 1256,
+      "z_mad": 1.174,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2015-03-02",
+      "market": "LATAM",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4842,
+        0.6242
+      ],
+      "observed_value": 0.5533,
+      "record_count": 1256,
+      "z_mad": -0.043,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2015-03-09",
+      "market": "LATAM",
+      "metric": "order_volume",
+      "expected_range": [
+        2322.0066,
+        3089.9934
+      ],
+      "observed_value": 2621.0,
+      "record_count": 1173,
+      "z_mad": -0.775,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2015-03-09",
+      "market": "LATAM",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4833,
+        0.6233
+      ],
+      "observed_value": 0.5703,
+      "record_count": 1173,
+      "z_mad": 0.849,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2015-03-16",
+      "market": "LATAM",
+      "metric": "order_volume",
+      "expected_range": [
+        2281.4666,
+        3106.5334
+      ],
+      "observed_value": 2635.0,
+      "record_count": 1170,
+      "z_mad": -0.501,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2015-03-16",
+      "market": "LATAM",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4852,
+        0.6252
+      ],
+      "observed_value": 0.5128,
+      "record_count": 1170,
+      "z_mad": -2.12,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2015-03-23",
+      "market": "LATAM",
+      "metric": "order_volume",
+      "expected_range": [
+        2365.4649,
+        2998.5351
+      ],
+      "observed_value": 2650.0,
+      "record_count": 1178,
+      "z_mad": -0.354,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2015-03-23",
+      "market": "LATAM",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4725,
+        0.6342
+      ],
+      "observed_value": 0.5628,
+      "record_count": 1178,
+      "z_mad": 0.41,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2015-03-30",
+      "market": "LATAM",
+      "metric": "order_volume",
+      "expected_range": [
+        2375.4104,
+        2956.5896
+      ],
+      "observed_value": 2767.0,
+      "record_count": 1248,
+      "z_mad": 1.216,
+      "is_unusual": false,
+      "isolation_forest_flag": true,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2015-03-30",
+      "market": "LATAM",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4852,
+        0.6252
+      ],
+      "observed_value": 0.488,
+      "record_count": 1248,
+      "z_mad": -3.362,
+      "is_unusual": false,
+      "isolation_forest_flag": true,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2015-04-06",
+      "market": "LATAM",
+      "metric": "order_volume",
+      "expected_range": [
+        2351.5194,
+        3036.4806
+      ],
+      "observed_value": 2678.0,
+      "record_count": 1229,
+      "z_mad": -0.164,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2015-04-06",
+      "market": "LATAM",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4852,
+        0.6252
+      ],
+      "observed_value": 0.5582,
+      "record_count": 1229,
+      "z_mad": 0.148,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2015-04-13",
+      "market": "LATAM",
+      "metric": "order_volume",
+      "expected_range": [
+        2430.9232,
+        2929.0768
+      ],
+      "observed_value": 2762.0,
+      "record_count": 1228,
+      "z_mad": 1.152,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2015-04-13",
+      "market": "LATAM",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4873,
+        0.6273
+      ],
+      "observed_value": 0.5383,
+      "record_count": 1228,
+      "z_mad": -0.949,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2015-04-20",
+      "market": "LATAM",
+      "metric": "order_volume",
+      "expected_range": [
+        2410.1668,
+        2949.8332
+      ],
+      "observed_value": 2492.0,
+      "record_count": 1130,
+      "z_mad": -2.439,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2015-04-20",
+      "market": "LATAM",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4873,
+        0.6273
+      ],
+      "observed_value": 0.5354,
+      "record_count": 1130,
+      "z_mad": -1.093,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2015-04-27",
+      "market": "LATAM",
+      "metric": "order_volume",
+      "expected_range": [
+        2282.6011,
+        3045.3989
+      ],
+      "observed_value": 2631.0,
+      "record_count": 1184,
+      "z_mad": -0.303,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2015-04-27",
+      "market": "LATAM",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4722,
+        0.6386
+      ],
+      "observed_value": 0.5701,
+      "record_count": 1184,
+      "z_mad": 0.619,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2015-05-04",
+      "market": "LATAM",
+      "metric": "order_volume",
+      "expected_range": [
+        2425.3014,
+        2902.6986
+      ],
+      "observed_value": 2620.0,
+      "record_count": 1170,
+      "z_mad": -0.645,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2015-05-04",
+      "market": "LATAM",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4726,
+        0.6389
+      ],
+      "observed_value": 0.5598,
+      "record_count": 1170,
+      "z_mad": 0.171,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2015-05-11",
+      "market": "LATAM",
+      "metric": "order_volume",
+      "expected_range": [
+        2438.2742,
+        2889.7258
+      ],
+      "observed_value": 2697.0,
+      "record_count": 1204,
+      "z_mad": 0.512,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2015-05-11",
+      "market": "LATAM",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4807,
+        0.6308
+      ],
+      "observed_value": 0.5233,
+      "record_count": 1204,
+      "z_mad": -1.517,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2015-05-18",
+      "market": "LATAM",
+      "metric": "order_volume",
+      "expected_range": [
+        2438.2742,
+        2889.7258
+      ],
+      "observed_value": 2679.0,
+      "record_count": 1206,
+      "z_mad": 0.233,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2015-05-18",
+      "market": "LATAM",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4807,
+        0.6308
+      ],
+      "observed_value": 0.5763,
+      "record_count": 1206,
+      "z_mad": 0.958,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2015-05-25",
+      "market": "LATAM",
+      "metric": "order_volume",
+      "expected_range": [
+        2466.8142,
+        2861.1858
+      ],
+      "observed_value": 2506.0,
+      "record_count": 1150,
+      "z_mad": -2.804,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2015-05-25",
+      "market": "LATAM",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4726,
+        0.6389
+      ],
+      "observed_value": 0.5278,
+      "record_count": 1150,
+      "z_mad": -1.175,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-01-16",
+      "market": "LATAM",
+      "metric": "order_volume",
+      "expected_range": [
+        2455.6924,
+        2829.3076
+      ],
+      "observed_value": 1596.0,
+      "record_count": 730,
+      "z_mad": -19.607,
+      "is_unusual": true,
+      "isolation_forest_flag": true,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-01-16",
+      "market": "LATAM",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4385,
+        0.6579
+      ],
+      "observed_value": 0.5438,
+      "record_count": 730,
+      "z_mad": -0.14,
+      "is_unusual": false,
+      "isolation_forest_flag": true,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-01-23",
+      "market": "LATAM",
+      "metric": "order_volume",
+      "expected_range": [
+        2406.396,
+        2878.604
+      ],
+      "observed_value": 2638.0,
+      "record_count": 1174,
+      "z_mad": -0.067,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-01-23",
+      "market": "LATAM",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4462,
+        0.6359
+      ],
+      "observed_value": 0.5349,
+      "record_count": 1174,
+      "z_mad": -0.226,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-01-30",
+      "market": "LATAM",
+      "metric": "order_volume",
+      "expected_range": [
+        2415.6796,
+        2872.3204
+      ],
+      "observed_value": 2795.0,
+      "record_count": 1250,
+      "z_mad": 2.315,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-01-30",
+      "market": "LATAM",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4504,
+        0.6317
+      ],
+      "observed_value": 0.5704,
+      "record_count": 1250,
+      "z_mad": 1.134,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-02-06",
+      "market": "LATAM",
+      "metric": "order_volume",
+      "expected_range": [
+        2286.9794,
+        3029.0206
+      ],
+      "observed_value": 2670.0,
+      "record_count": 1187,
+      "z_mad": 0.113,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-02-06",
+      "market": "LATAM",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4504,
+        0.6317
+      ],
+      "observed_value": 0.5535,
+      "record_count": 1187,
+      "z_mad": 0.481,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-02-13",
+      "market": "LATAM",
+      "metric": "order_volume",
+      "expected_range": [
+        2454.2197,
+        2853.7803
+      ],
+      "observed_value": 2670.0,
+      "record_count": 1181,
+      "z_mad": 0.28,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-02-13",
+      "market": "LATAM",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4786,
+        0.6187
+      ],
+      "observed_value": 0.5631,
+      "record_count": 1181,
+      "z_mad": 0.72,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-02-20",
+      "market": "LATAM",
+      "metric": "order_volume",
+      "expected_range": [
+        2454.2197,
+        2853.7803
+      ],
+      "observed_value": 2906.0,
+      "record_count": 1275,
+      "z_mad": 4.415,
+      "is_unusual": true,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-02-20",
+      "market": "LATAM",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4756,
+        0.6217
+      ],
+      "observed_value": 0.5239,
+      "record_count": 1275,
+      "z_mad": -1.185,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-02-27",
+      "market": "LATAM",
+      "metric": "order_volume",
+      "expected_range": [
+        2454.2197,
+        2853.7803
+      ],
+      "observed_value": 2654.0,
+      "record_count": 1222,
+      "z_mad": 0.0,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-02-27",
+      "market": "LATAM",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4572,
+        0.6401
+      ],
+      "observed_value": 0.5565,
+      "record_count": 1222,
+      "z_mad": 0.298,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-03-06",
+      "market": "LATAM",
+      "metric": "order_volume",
+      "expected_range": [
+        2490.7597,
+        2833.2403
+      ],
+      "observed_value": 2701.0,
+      "record_count": 1214,
+      "z_mad": 0.797,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-03-06",
+      "market": "LATAM",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4757,
+        0.6342
+      ],
+      "observed_value": 0.5338,
+      "record_count": 1214,
+      "z_mad": -0.937,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-03-13",
+      "market": "LATAM",
+      "metric": "order_volume",
+      "expected_range": [
+        2506.5433,
+        2833.4567
+      ],
+      "observed_value": 2672.0,
+      "record_count": 1213,
+      "z_mad": 0.043,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-03-13",
+      "market": "LATAM",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4726,
+        0.6247
+      ],
+      "observed_value": 0.5466,
+      "record_count": 1213,
+      "z_mad": -0.096,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-03-20",
+      "market": "LATAM",
+      "metric": "order_volume",
+      "expected_range": [
+        2525.7052,
+        2816.2948
+      ],
+      "observed_value": 2510.0,
+      "record_count": 1157,
+      "z_mad": -3.878,
+      "is_unusual": true,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-03-20",
+      "market": "LATAM",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4704,
+        0.62
+      ],
+      "observed_value": 0.5903,
+      "record_count": 1157,
+      "z_mad": 2.112,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-03-27",
+      "market": "LATAM",
+      "metric": "order_volume",
+      "expected_range": [
+        2506.5433,
+        2833.4567
+      ],
+      "observed_value": 2634.0,
+      "record_count": 1232,
+      "z_mad": -0.771,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-03-27",
+      "market": "LATAM",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4686,
+        0.6315
+      ],
+      "observed_value": 0.5032,
+      "record_count": 1232,
+      "z_mad": -2.012,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-04-03",
+      "market": "LATAM",
+      "metric": "order_volume",
+      "expected_range": [
+        2488.1651,
+        2835.8349
+      ],
+      "observed_value": 2637.0,
+      "record_count": 1221,
+      "z_mad": -0.503,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-04-03",
+      "market": "LATAM",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4704,
+        0.62
+      ],
+      "observed_value": 0.5545,
+      "record_count": 1221,
+      "z_mad": 0.433,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-04-10",
+      "market": "LATAM",
+      "metric": "order_volume",
+      "expected_range": [
+        2524.4889,
+        2799.5111
+      ],
+      "observed_value": 2551.0,
+      "record_count": 1188,
+      "z_mad": -2.825,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-04-10",
+      "market": "LATAM",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.477,
+        0.6231
+      ],
+      "observed_value": 0.5286,
+      "record_count": 1188,
+      "z_mad": -1.026,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-04-17",
+      "market": "LATAM",
+      "metric": "order_volume",
+      "expected_range": [
+        2524.4889,
+        2799.5111
+      ],
+      "observed_value": 2712.0,
+      "record_count": 1243,
+      "z_mad": 1.273,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-04-17",
+      "market": "LATAM",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4686,
+        0.6315
+      ],
+      "observed_value": 0.5286,
+      "record_count": 1243,
+      "z_mad": -0.923,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-04-24",
+      "market": "LATAM",
+      "metric": "order_volume",
+      "expected_range": [
+        2490.9761,
+        2849.0239
+      ],
+      "observed_value": 2556.0,
+      "record_count": 1218,
+      "z_mad": -2.229,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-04-24",
+      "market": "LATAM",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.455,
+        0.6451
+      ],
+      "observed_value": 0.5517,
+      "record_count": 1218,
+      "z_mad": 0.062,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-05-01",
+      "market": "LATAM",
+      "metric": "order_volume",
+      "expected_range": [
+        2488.1651,
+        2835.8349
+      ],
+      "observed_value": 2554.0,
+      "record_count": 1245,
+      "z_mad": -2.174,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-05-01",
+      "market": "LATAM",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4731,
+        0.6252
+      ],
+      "observed_value": 0.559,
+      "record_count": 1245,
+      "z_mad": 0.455,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-05-08",
+      "market": "LATAM",
+      "metric": "order_volume",
+      "expected_range": [
+        2328.9649,
+        2962.0351
+      ],
+      "observed_value": 2414.0,
+      "record_count": 1187,
+      "z_mad": -2.56,
+      "is_unusual": false,
+      "isolation_forest_flag": true,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-05-08",
+      "market": "LATAM",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4731,
+        0.6252
+      ],
+      "observed_value": 0.4928,
+      "record_count": 1187,
+      "z_mad": -2.592,
+      "is_unusual": false,
+      "isolation_forest_flag": true,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-05-15",
+      "market": "LATAM",
+      "metric": "order_volume",
+      "expected_range": [
+        2230.7502,
+        3040.2498
+      ],
+      "observed_value": 2451.0,
+      "record_count": 1164,
+      "z_mad": -1.595,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-05-15",
+      "market": "LATAM",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4609,
+        0.6194
+      ],
+      "observed_value": 0.5378,
+      "record_count": 1164,
+      "z_mad": -0.105,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-05-22",
+      "market": "LATAM",
+      "metric": "order_volume",
+      "expected_range": [
+        2242.1412,
+        2947.8588
+      ],
+      "observed_value": 2450.0,
+      "record_count": 1178,
+      "z_mad": -1.438,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-05-22",
+      "market": "LATAM",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4716,
+        0.6128
+      ],
+      "observed_value": 0.556,
+      "record_count": 1178,
+      "z_mad": 0.686,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-05-29",
+      "market": "LATAM",
+      "metric": "order_volume",
+      "expected_range": [
+        2072.4137,
+        3037.5863
+      ],
+      "observed_value": 2601.0,
+      "record_count": 1252,
+      "z_mad": 0.334,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-05-29",
+      "market": "LATAM",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4716,
+        0.6128
+      ],
+      "observed_value": 0.5048,
+      "record_count": 1252,
+      "z_mad": -1.855,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-06-05",
+      "market": "LATAM",
+      "metric": "order_volume",
+      "expected_range": [
+        2137.2775,
+        2972.7225
+      ],
+      "observed_value": 2311.0,
+      "record_count": 1124,
+      "z_mad": -2.044,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-06-05",
+      "market": "LATAM",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4709,
+        0.6135
+      ],
+      "observed_value": 0.5276,
+      "record_count": 1124,
+      "z_mad": -0.718,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-06-12",
+      "market": "LATAM",
+      "metric": "order_volume",
+      "expected_range": [
+        2121.8047,
+        2983.1953
+      ],
+      "observed_value": 1971.0,
+      "record_count": 964,
+      "z_mad": -4.725,
+      "is_unusual": true,
+      "isolation_forest_flag": true,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-06-12",
+      "market": "LATAM",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4189,
+        0.6476
+      ],
+      "observed_value": 0.5747,
+      "record_count": 964,
+      "z_mad": 1.27,
+      "is_unusual": false,
+      "isolation_forest_flag": true,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2015-11-30",
+      "market": "Pacific Asia",
+      "metric": "order_volume",
+      "expected_range": [
+        2375.4104,
+        2956.5896
+      ],
+      "observed_value": 2618.0,
+      "record_count": 1222,
+      "z_mad": -0.578,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2015-11-30",
+      "market": "Pacific Asia",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4089,
+        0.6864
+      ],
+      "observed_value": 0.5458,
+      "record_count": 1222,
+      "z_mad": -0.047,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2015-12-07",
+      "market": "Pacific Asia",
+      "metric": "order_volume",
+      "expected_range": [
+        2399.3559,
+        2928.6441
+      ],
+      "observed_value": 2565.0,
+      "record_count": 1166,
+      "z_mad": -1.309,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2015-12-07",
+      "market": "Pacific Asia",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4137,
+        0.6817
+      ],
+      "observed_value": 0.5523,
+      "record_count": 1166,
+      "z_mad": 0.122,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2015-12-14",
+      "market": "Pacific Asia",
+      "metric": "order_volume",
+      "expected_range": [
+        2340.0322,
+        2941.9678
+      ],
+      "observed_value": 2637.0,
+      "record_count": 1181,
+      "z_mad": -0.047,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2015-12-14",
+      "market": "Pacific Asia",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4687,
+        0.6266
+      ],
+      "observed_value": 0.5258,
+      "record_count": 1181,
+      "z_mad": -0.969,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2015-12-21",
+      "market": "Pacific Asia",
+      "metric": "order_volume",
+      "expected_range": [
+        2439.8142,
+        2834.1858
+      ],
+      "observed_value": 2856.0,
+      "record_count": 1284,
+      "z_mad": 3.887,
+      "is_unusual": true,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2015-12-21",
+      "market": "Pacific Asia",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4344,
+        0.661
+      ],
+      "observed_value": 0.5506,
+      "record_count": 1284,
+      "z_mad": 0.092,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2015-12-28",
+      "market": "Pacific Asia",
+      "metric": "order_volume",
+      "expected_range": [
+        2349.5322,
+        2951.4678
+      ],
+      "observed_value": 2647.0,
+      "record_count": 1234,
+      "z_mad": -0.041,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2015-12-28",
+      "market": "Pacific Asia",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4777,
+        0.6177
+      ],
+      "observed_value": 0.5616,
+      "record_count": 1234,
+      "z_mad": 0.695,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-01-04",
+      "market": "Pacific Asia",
+      "metric": "order_volume",
+      "expected_range": [
+        2397.9232,
+        2896.0768
+      ],
+      "observed_value": 2535.0,
+      "record_count": 1149,
+      "z_mad": -1.574,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-01-04",
+      "market": "Pacific Asia",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4757,
+        0.6197
+      ],
+      "observed_value": 0.5666,
+      "record_count": 1149,
+      "z_mad": 0.917,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-01-11",
+      "market": "Pacific Asia",
+      "metric": "order_volume",
+      "expected_range": [
+        2341.0322,
+        2942.9678
+      ],
+      "observed_value": 2551.0,
+      "record_count": 1174,
+      "z_mad": -1.058,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-01-11",
+      "market": "Pacific Asia",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4718,
+        0.6266
+      ],
+      "observed_value": 0.5366,
+      "record_count": 1174,
+      "z_mad": -0.567,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-01-18",
+      "market": "Pacific Asia",
+      "metric": "order_volume",
+      "expected_range": [
+        2341.0322,
+        2942.9678
+      ],
+      "observed_value": 2685.0,
+      "record_count": 1229,
+      "z_mad": 0.5,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-01-18",
+      "market": "Pacific Asia",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4777,
+        0.6177
+      ],
+      "observed_value": 0.5842,
+      "record_count": 1229,
+      "z_mad": 1.826,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-01-25",
+      "market": "Pacific Asia",
+      "metric": "order_volume",
+      "expected_range": [
+        2341.0322,
+        2942.9678
+      ],
+      "observed_value": 2691.0,
+      "record_count": 1232,
+      "z_mad": 0.57,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-01-25",
+      "market": "Pacific Asia",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4792,
+        0.6192
+      ],
+      "observed_value": 0.5276,
+      "record_count": 1232,
+      "z_mad": -1.079,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-02-01",
+      "market": "Pacific Asia",
+      "metric": "order_volume",
+      "expected_range": [
+        2403.3014,
+        2880.6986
+      ],
+      "observed_value": 2504.0,
+      "record_count": 1156,
+      "z_mad": -2.023,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-02-01",
+      "market": "Pacific Asia",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4777,
+        0.6177
+      ],
+      "observed_value": 0.5657,
+      "record_count": 1156,
+      "z_mad": 0.903,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-02-08",
+      "market": "Pacific Asia",
+      "metric": "order_volume",
+      "expected_range": [
+        2300.5867,
+        2954.4133
+      ],
+      "observed_value": 2590.0,
+      "record_count": 1144,
+      "z_mad": -0.401,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-02-08",
+      "market": "Pacific Asia",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4792,
+        0.6192
+      ],
+      "observed_value": 0.5271,
+      "record_count": 1144,
+      "z_mad": -1.104,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-02-15",
+      "market": "Pacific Asia",
+      "metric": "order_volume",
+      "expected_range": [
+        2346.4505,
+        2870.5495
+      ],
+      "observed_value": 2667.0,
+      "record_count": 1225,
+      "z_mad": 0.781,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-02-15",
+      "market": "Pacific Asia",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4736,
+        0.6247
+      ],
+      "observed_value": 0.5404,
+      "record_count": 1225,
+      "z_mad": -0.405,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-02-22",
+      "market": "Pacific Asia",
+      "metric": "order_volume",
+      "expected_range": [
+        2316.154,
+        2938.846
+      ],
+      "observed_value": 2551.0,
+      "record_count": 1184,
+      "z_mad": -0.86,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-02-22",
+      "market": "Pacific Asia",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4681,
+        0.6284
+      ],
+      "observed_value": 0.5355,
+      "record_count": 1184,
+      "z_mad": -0.557,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-02-29",
+      "market": "Pacific Asia",
+      "metric": "order_volume",
+      "expected_range": [
+        2289.1813,
+        2937.8187
+      ],
+      "observed_value": 2722.0,
+      "record_count": 1209,
+      "z_mad": 1.171,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-02-29",
+      "market": "Pacific Asia",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4573,
+        0.6337
+      ],
+      "observed_value": 0.5376,
+      "record_count": 1209,
+      "z_mad": -0.313,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-03-07",
+      "market": "Pacific Asia",
+      "metric": "order_volume",
+      "expected_range": [
+        2299.5194,
+        2984.4806
+      ],
+      "observed_value": 2449.0,
+      "record_count": 1142,
+      "z_mad": -1.972,
+      "is_unusual": false,
+      "isolation_forest_flag": true,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-03-07",
+      "market": "Pacific Asia",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.469,
+        0.609
+      ],
+      "observed_value": 0.5946,
+      "record_count": 1142,
+      "z_mad": 2.777,
+      "is_unusual": false,
+      "isolation_forest_flag": true,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-03-14",
+      "market": "Pacific Asia",
+      "metric": "order_volume",
+      "expected_range": [
+        2255.263,
+        2981.737
+      ],
+      "observed_value": 2553.0,
+      "record_count": 1188,
+      "z_mad": -0.631,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-03-14",
+      "market": "Pacific Asia",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4573,
+        0.6337
+      ],
+      "observed_value": 0.5337,
+      "record_count": 1188,
+      "z_mad": -0.47,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-03-21",
+      "market": "Pacific Asia",
+      "metric": "order_volume",
+      "expected_range": [
+        2200.4794,
+        2942.5206
+      ],
+      "observed_value": 2527.0,
+      "record_count": 1178,
+      "z_mad": -0.42,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-03-21",
+      "market": "Pacific Asia",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.469,
+        0.609
+      ],
+      "observed_value": 0.5306,
+      "record_count": 1178,
+      "z_mad": -0.423,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-03-28",
+      "market": "Pacific Asia",
+      "metric": "order_volume",
+      "expected_range": [
+        2328.8687,
+        2775.1313
+      ],
+      "observed_value": 1939.0,
+      "record_count": 837,
+      "z_mad": -9.615,
+      "is_unusual": true,
+      "isolation_forest_flag": true,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-03-28",
+      "market": "Pacific Asia",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4671,
+        0.6071
+      ],
+      "observed_value": 0.601,
+      "record_count": 837,
+      "z_mad": 3.191,
+      "is_unusual": false,
+      "isolation_forest_flag": true,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-08-22",
+      "market": "Pacific Asia",
+      "metric": "order_volume",
+      "expected_range": [
+        2160.2229,
+        2943.7771
+      ],
+      "observed_value": 461.0,
+      "record_count": 226,
+      "z_mad": -18.68,
+      "is_unusual": true,
+      "isolation_forest_flag": true,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-08-22",
+      "market": "Pacific Asia",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4671,
+        0.6071
+      ],
+      "observed_value": 0.6062,
+      "record_count": 226,
+      "z_mad": 3.453,
+      "is_unusual": false,
+      "isolation_forest_flag": true,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-08-29",
+      "market": "Pacific Asia",
+      "metric": "order_volume",
+      "expected_range": [
+        1986.3881,
+        3117.6119
+      ],
+      "observed_value": 830.0,
+      "record_count": 391,
+      "z_mad": -10.656,
+      "is_unusual": true,
+      "isolation_forest_flag": true,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-08-29",
+      "market": "Pacific Asia",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.469,
+        0.609
+      ],
+      "observed_value": 0.5703,
+      "record_count": 391,
+      "z_mad": 1.566,
+      "is_unusual": false,
+      "isolation_forest_flag": true,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-09-05",
+      "market": "Pacific Asia",
+      "metric": "order_volume",
+      "expected_range": [
+        1973.3881,
+        3104.6119
+      ],
+      "observed_value": 880.0,
+      "record_count": 418,
+      "z_mad": -10.266,
+      "is_unusual": true,
+      "isolation_forest_flag": true,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-09-05",
+      "market": "Pacific Asia",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.469,
+        0.609
+      ],
+      "observed_value": 0.5646,
+      "record_count": 418,
+      "z_mad": 1.279,
+      "is_unusual": false,
+      "isolation_forest_flag": true,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-09-12",
+      "market": "Pacific Asia",
+      "metric": "order_volume",
+      "expected_range": [
+        1929.1317,
+        3101.8683
+      ],
+      "observed_value": 831.0,
+      "record_count": 374,
+      "z_mad": -10.055,
+      "is_unusual": true,
+      "isolation_forest_flag": true,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-09-12",
+      "market": "Pacific Asia",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4574,
+        0.6476
+      ],
+      "observed_value": 0.5,
+      "record_count": 374,
+      "z_mad": -1.932,
+      "is_unusual": false,
+      "isolation_forest_flag": true,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-09-19",
+      "market": "Pacific Asia",
+      "metric": "order_volume",
+      "expected_range": [
+        1416.4508,
+        3559.5491
+      ],
+      "observed_value": 654.0,
+      "record_count": 292,
+      "z_mad": -5.99,
+      "is_unusual": true,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-09-19",
+      "market": "Pacific Asia",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4417,
+        0.6363
+      ],
+      "observed_value": 0.5548,
+      "record_count": 292,
+      "z_mad": 0.567,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-09-26",
+      "market": "Pacific Asia",
+      "metric": "order_volume",
+      "expected_range": [
+        0.0,
+        4791.1445
+      ],
+      "observed_value": 777.0,
+      "record_count": 353,
+      "z_mad": -1.91,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-09-26",
+      "market": "Pacific Asia",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4593,
+        0.6359
+      ],
+      "observed_value": 0.5751,
+      "record_count": 353,
+      "z_mad": 1.089,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-10-03",
+      "market": "Pacific Asia",
+      "metric": "order_volume",
+      "expected_range": [
+        0.0,
+        5830.6132
+      ],
+      "observed_value": 916.0,
+      "record_count": 431,
+      "z_mad": -0.391,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-10-03",
+      "market": "Pacific Asia",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4293,
+        0.6901
+      ],
+      "observed_value": 0.5476,
+      "record_count": 431,
+      "z_mad": -0.326,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-10-10",
+      "market": "Pacific Asia",
+      "metric": "order_volume",
+      "expected_range": [
+        0.0,
+        2664.8885
+      ],
+      "observed_value": 908.0,
+      "record_count": 411,
+      "z_mad": 0.02,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-10-10",
+      "market": "Pacific Asia",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4349,
+        0.6844
+      ],
+      "observed_value": 0.5791,
+      "record_count": 411,
+      "z_mad": 0.544,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-10-17",
+      "market": "Pacific Asia",
+      "metric": "order_volume",
+      "expected_range": [
+        0.0,
+        1820.2543
+      ],
+      "observed_value": 866.0,
+      "record_count": 388,
+      "z_mad": -0.106,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-10-17",
+      "market": "Pacific Asia",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4455,
+        0.6894
+      ],
+      "observed_value": 0.5747,
+      "record_count": 388,
+      "z_mad": 0.209,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-10-24",
+      "market": "Pacific Asia",
+      "metric": "order_volume",
+      "expected_range": [
+        512.3575,
+        1233.6425
+      ],
+      "observed_value": 1061.0,
+      "record_count": 499,
+      "z_mad": 1.825,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-10-24",
+      "market": "Pacific Asia",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.483,
+        0.652
+      ],
+      "observed_value": 0.5651,
+      "record_count": 499,
+      "z_mad": -0.097,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-10-31",
+      "market": "Pacific Asia",
+      "metric": "order_volume",
+      "expected_range": [
+        512.3575,
+        1233.6425
+      ],
+      "observed_value": 730.0,
+      "record_count": 327,
+      "z_mad": -1.388,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-10-31",
+      "market": "Pacific Asia",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4977,
+        0.6377
+      ],
+      "observed_value": 0.5413,
+      "record_count": 327,
+      "z_mad": -1.322,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-11-07",
+      "market": "Pacific Asia",
+      "metric": "order_volume",
+      "expected_range": [
+        487.8576,
+        1209.1425
+      ],
+      "observed_value": 819.0,
+      "record_count": 388,
+      "z_mad": -0.286,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-11-07",
+      "market": "Pacific Asia",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4977,
+        0.6377
+      ],
+      "observed_value": 0.518,
+      "record_count": 388,
+      "z_mad": -2.485,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-11-14",
+      "market": "Pacific Asia",
+      "metric": "order_volume",
+      "expected_range": [
+        490.614,
+        1170.3861
+      ],
+      "observed_value": 767.0,
+      "record_count": 348,
+      "z_mad": -0.654,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-11-14",
+      "market": "Pacific Asia",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4949,
+        0.6349
+      ],
+      "observed_value": 0.5833,
+      "record_count": 348,
+      "z_mad": 0.924,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-11-21",
+      "market": "Pacific Asia",
+      "metric": "order_volume",
+      "expected_range": [
+        526.9377,
+        1134.0623
+      ],
+      "observed_value": 878.0,
+      "record_count": 403,
+      "z_mad": 0.548,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-11-21",
+      "market": "Pacific Asia",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4949,
+        0.6349
+      ],
+      "observed_value": 0.5583,
+      "record_count": 403,
+      "z_mad": -0.327,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-11-28",
+      "market": "Pacific Asia",
+      "metric": "order_volume",
+      "expected_range": [
+        518.9922,
+        1178.0078
+      ],
+      "observed_value": 728.0,
+      "record_count": 335,
+      "z_mad": -1.28,
+      "is_unusual": false,
+      "isolation_forest_flag": true,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-11-28",
+      "market": "Pacific Asia",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4901,
+        0.6328
+      ],
+      "observed_value": 0.4985,
+      "record_count": 335,
+      "z_mad": -3.087,
+      "is_unusual": false,
+      "isolation_forest_flag": true,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-12-05",
+      "market": "Pacific Asia",
+      "metric": "order_volume",
+      "expected_range": [
+        459.1685,
+        1190.8315
+      ],
+      "observed_value": 807.0,
+      "record_count": 374,
+      "z_mad": -0.172,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-12-05",
+      "market": "Pacific Asia",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4613,
+        0.6518
+      ],
+      "observed_value": 0.5989,
+      "record_count": 374,
+      "z_mad": 1.557,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-12-12",
+      "market": "Pacific Asia",
+      "metric": "order_volume",
+      "expected_range": [
+        429.0066,
+        1196.9934
+      ],
+      "observed_value": 757.0,
+      "record_count": 322,
+      "z_mad": -0.51,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-12-12",
+      "market": "Pacific Asia",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.48,
+        0.6435
+      ],
+      "observed_value": 0.5186,
+      "record_count": 322,
+      "z_mad": -1.845,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-12-19",
+      "market": "Pacific Asia",
+      "metric": "order_volume",
+      "expected_range": [
+        499.0595,
+        1126.9406
+      ],
+      "observed_value": 961.0,
+      "record_count": 397,
+      "z_mad": 1.65,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-12-19",
+      "market": "Pacific Asia",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4637,
+        0.6598
+      ],
+      "observed_value": 0.5441,
+      "record_count": 397,
+      "z_mad": -0.63,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-12-26",
+      "market": "Pacific Asia",
+      "metric": "order_volume",
+      "expected_range": [
+        455.9121,
+        1229.088
+      ],
+      "observed_value": 912.0,
+      "record_count": 428,
+      "z_mad": 0.629,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-12-26",
+      "market": "Pacific Asia",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4286,
+        0.6773
+      ],
+      "observed_value": 0.5023,
+      "record_count": 428,
+      "z_mad": -1.424,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-01-02",
+      "market": "Pacific Asia",
+      "metric": "order_volume",
+      "expected_range": [
+        466.2903,
+        1218.7097
+      ],
+      "observed_value": 846.0,
+      "record_count": 399,
+      "z_mad": 0.033,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-01-02",
+      "market": "Pacific Asia",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.3955,
+        0.7069
+      ],
+      "observed_value": 0.5614,
+      "record_count": 399,
+      "z_mad": 0.229,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-01-09",
+      "market": "Pacific Asia",
+      "metric": "order_volume",
+      "expected_range": [
+        466.6685,
+        1198.3315
+      ],
+      "observed_value": 855.0,
+      "record_count": 385,
+      "z_mad": 0.215,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-01-09",
+      "market": "Pacific Asia",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4067,
+        0.6957
+      ],
+      "observed_value": 0.5221,
+      "record_count": 385,
+      "z_mad": -0.705,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-01-16",
+      "market": "Pacific Asia",
+      "metric": "order_volume",
+      "expected_range": [
+        466.6685,
+        1198.3315
+      ],
+      "observed_value": 526.0,
+      "record_count": 210,
+      "z_mad": -2.932,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-01-16",
+      "market": "Pacific Asia",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.422,
+        0.6633
+      ],
+      "observed_value": 0.6095,
+      "record_count": 210,
+      "z_mad": 1.939,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-11-06",
+      "market": "Pacific Asia",
+      "metric": "order_volume",
+      "expected_range": [
+        499.0595,
+        1126.9406
+      ],
+      "observed_value": 140.0,
+      "record_count": 140,
+      "z_mad": -7.503,
+      "is_unusual": true,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-11-06",
+      "market": "Pacific Asia",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4164,
+        0.669
+      ],
+      "observed_value": 0.5,
+      "record_count": 140,
+      "z_mad": -1.183,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-11-13",
+      "market": "Pacific Asia",
+      "metric": "order_volume",
+      "expected_range": [
+        499.0595,
+        1126.9406
+      ],
+      "observed_value": 480.0,
+      "record_count": 480,
+      "z_mad": -3.712,
+      "is_unusual": true,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-11-13",
+      "market": "Pacific Asia",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.3798,
+        0.6863
+      ],
+      "observed_value": 0.55,
+      "record_count": 480,
+      "z_mad": 0.386,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-11-20",
+      "market": "Pacific Asia",
+      "metric": "order_volume",
+      "expected_range": [
+        374.4666,
+        1199.5334
+      ],
+      "observed_value": 479.0,
+      "record_count": 479,
+      "z_mad": -2.613,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-11-20",
+      "market": "Pacific Asia",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.3792,
+        0.7149
+      ],
+      "observed_value": 0.5491,
+      "record_count": 479,
+      "z_mad": 0.042,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-11-27",
+      "market": "Pacific Asia",
+      "metric": "order_volume",
+      "expected_range": [
+        195.6317,
+        1368.3683
+      ],
+      "observed_value": 480.0,
+      "record_count": 480,
+      "z_mad": -1.803,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-11-27",
+      "market": "Pacific Asia",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4105,
+        0.6826
+      ],
+      "observed_value": 0.5792,
+      "record_count": 480,
+      "z_mad": 0.839,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-12-04",
+      "market": "Pacific Asia",
+      "metric": "order_volume",
+      "expected_range": [
+        0.0,
+        1743.9963
+      ],
+      "observed_value": 479.0,
+      "record_count": 479,
+      "z_mad": -0.921,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-12-04",
+      "market": "Pacific Asia",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.3895,
+        0.7036
+      ],
+      "observed_value": 0.5532,
+      "record_count": 479,
+      "z_mad": 0.149,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-12-11",
+      "market": "Pacific Asia",
+      "metric": "order_volume",
+      "expected_range": [
+        0.0,
+        1492.5124
+      ],
+      "observed_value": 480.0,
+      "record_count": 480,
+      "z_mad": -0.664,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-12-11",
+      "market": "Pacific Asia",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4014,
+        0.6976
+      ],
+      "observed_value": 0.5625,
+      "record_count": 480,
+      "z_mad": 0.306,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-12-18",
+      "market": "Pacific Asia",
+      "metric": "order_volume",
+      "expected_range": [
+        0.0,
+        1224.2849
+      ],
+      "observed_value": 479.0,
+      "record_count": 479,
+      "z_mad": -0.116,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-12-18",
+      "market": "Pacific Asia",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4447,
+        0.6544
+      ],
+      "observed_value": 0.5303,
+      "record_count": 479,
+      "z_mad": -0.643,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-12-25",
+      "market": "Pacific Asia",
+      "metric": "order_volume",
+      "expected_range": [
+        358.0562,
+        601.9438
+      ],
+      "observed_value": 480.0,
+      "record_count": 480,
+      "z_mad": 0.0,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-12-25",
+      "market": "Pacific Asia",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4659,
+        0.6331
+      ],
+      "observed_value": 0.5417,
+      "record_count": 480,
+      "z_mad": -0.329,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2018-01-01",
+      "market": "Pacific Asia",
+      "metric": "order_volume",
+      "expected_range": [
+        463.2,
+        496.8
+      ],
+      "observed_value": 479.0,
+      "record_count": 479,
+      "z_mad": -0.208,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2018-01-01",
+      "market": "Pacific Asia",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4659,
+        0.6331
+      ],
+      "observed_value": 0.5762,
+      "record_count": 479,
+      "z_mad": 1.116,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2018-01-08",
+      "market": "Pacific Asia",
+      "metric": "order_volume",
+      "expected_range": [
+        463.2,
+        496.8
+      ],
+      "observed_value": 480.0,
+      "record_count": 480,
+      "z_mad": 0.0,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2018-01-08",
+      "market": "Pacific Asia",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.468,
+        0.6352
+      ],
+      "observed_value": 0.5792,
+      "record_count": 480,
+      "z_mad": 1.153,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2018-01-15",
+      "market": "Pacific Asia",
+      "metric": "order_volume",
+      "expected_range": [
+        463.2,
+        496.8
+      ],
+      "observed_value": 479.0,
+      "record_count": 479,
+      "z_mad": -0.208,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2018-01-15",
+      "market": "Pacific Asia",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4325,
+        0.6708
+      ],
+      "observed_value": 0.5428,
+      "record_count": 479,
+      "z_mad": -0.259,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2018-01-22",
+      "market": "Pacific Asia",
+      "metric": "order_volume",
+      "expected_range": [
+        462.7175,
+        496.2825
+      ],
+      "observed_value": 480.0,
+      "record_count": 480,
+      "z_mad": 0.104,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2018-01-22",
+      "market": "Pacific Asia",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.468,
+        0.6352
+      ],
+      "observed_value": 0.5667,
+      "record_count": 480,
+      "z_mad": 0.63,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-05-09",
+      "market": "USCA",
+      "metric": "order_volume",
+      "expected_range": [
+        1755.9732,
+        3349.0269
+      ],
+      "observed_value": 2704.0,
+      "record_count": 1261,
+      "z_mad": 0.666,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-05-09",
+      "market": "USCA",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4403,
+        0.663
+      ],
+      "observed_value": 0.5313,
+      "record_count": 1261,
+      "z_mad": -0.638,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-05-16",
+      "market": "USCA",
+      "metric": "order_volume",
+      "expected_range": [
+        1869.2824,
+        3280.7176
+      ],
+      "observed_value": 2644.0,
+      "record_count": 1206,
+      "z_mad": 0.342,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-05-16",
+      "market": "USCA",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4563,
+        0.6421
+      ],
+      "observed_value": 0.5365,
+      "record_count": 1206,
+      "z_mad": -0.48,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-05-23",
+      "market": "USCA",
+      "metric": "order_volume",
+      "expected_range": [
+        2100.9682,
+        3118.0318
+      ],
+      "observed_value": 2524.0,
+      "record_count": 1166,
+      "z_mad": -0.588,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-05-23",
+      "market": "USCA",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4615,
+        0.6242
+      ],
+      "observed_value": 0.6038,
+      "record_count": 1166,
+      "z_mad": 2.621,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-05-30",
+      "market": "USCA",
+      "metric": "order_volume",
+      "expected_range": [
+        1905.6061,
+        3244.3939
+      ],
+      "observed_value": 2637.0,
+      "record_count": 1195,
+      "z_mad": 0.324,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-05-30",
+      "market": "USCA",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4563,
+        0.6421
+      ],
+      "observed_value": 0.6184,
+      "record_count": 1195,
+      "z_mad": 2.607,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-06-06",
+      "market": "USCA",
+      "metric": "order_volume",
+      "expected_range": [
+        2138.981,
+        3073.019
+      ],
+      "observed_value": 2531.0,
+      "record_count": 1183,
+      "z_mad": -0.562,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-06-06",
+      "market": "USCA",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4162,
+        0.687
+      ],
+      "observed_value": 0.5799,
+      "record_count": 1183,
+      "z_mad": 0.73,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-06-13",
+      "market": "USCA",
+      "metric": "order_volume",
+      "expected_range": [
+        2216.9521,
+        2933.0479
+      ],
+      "observed_value": 2494.0,
+      "record_count": 1150,
+      "z_mad": -0.792,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-06-13",
+      "market": "USCA",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4199,
+        0.6882
+      ],
+      "observed_value": 0.5539,
+      "record_count": 1150,
+      "z_mad": -0.003,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-06-20",
+      "market": "USCA",
+      "metric": "order_volume",
+      "expected_range": [
+        2098.9538,
+        3007.0462
+      ],
+      "observed_value": 2687.0,
+      "record_count": 1215,
+      "z_mad": 1.033,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-06-20",
+      "market": "USCA",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.428,
+        0.68
+      ],
+      "observed_value": 0.5325,
+      "record_count": 1215,
+      "z_mad": -0.596,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-06-27",
+      "market": "USCA",
+      "metric": "order_volume",
+      "expected_range": [
+        2183.0883,
+        3028.9117
+      ],
+      "observed_value": 2615.0,
+      "record_count": 1200,
+      "z_mad": 0.074,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-06-27",
+      "market": "USCA",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4256,
+        0.6776
+      ],
+      "observed_value": 0.5383,
+      "record_count": 1200,
+      "z_mad": -0.368,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-07-04",
+      "market": "USCA",
+      "metric": "order_volume",
+      "expected_range": [
+        2158.981,
+        3093.019
+      ],
+      "observed_value": 2632.0,
+      "record_count": 1199,
+      "z_mad": 0.045,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-07-04",
+      "market": "USCA",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4496,
+        0.6535
+      ],
+      "observed_value": 0.5513,
+      "record_count": 1199,
+      "z_mad": -0.01,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-07-11",
+      "market": "USCA",
+      "metric": "order_volume",
+      "expected_range": [
+        2174.6429,
+        3072.3571
+      ],
+      "observed_value": 2715.0,
+      "record_count": 1204,
+      "z_mad": 0.713,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-07-11",
+      "market": "USCA",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4551,
+        0.6454
+      ],
+      "observed_value": 0.495,
+      "record_count": 1204,
+      "z_mad": -2.031,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-07-18",
+      "market": "USCA",
+      "metric": "order_volume",
+      "expected_range": [
+        2177.2374,
+        3069.7626
+      ],
+      "observed_value": 2596.0,
+      "record_count": 1193,
+      "z_mad": -0.216,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-07-18",
+      "market": "USCA",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4448,
+        0.6448
+      ],
+      "observed_value": 0.4954,
+      "record_count": 1193,
+      "z_mad": -1.73,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-07-25",
+      "market": "USCA",
+      "metric": "order_volume",
+      "expected_range": [
+        2249.8848,
+        2997.1152
+      ],
+      "observed_value": 2561.0,
+      "record_count": 1184,
+      "z_mad": -0.585,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-07-25",
+      "market": "USCA",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4488,
+        0.626
+      ],
+      "observed_value": 0.5481,
+      "record_count": 1184,
+      "z_mad": 0.424,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-08-01",
+      "market": "USCA",
+      "metric": "order_volume",
+      "expected_range": [
+        2296.5867,
+        2950.4133
+      ],
+      "observed_value": 2656.0,
+      "record_count": 1182,
+      "z_mad": 0.348,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-08-01",
+      "market": "USCA",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4732,
+        0.6132
+      ],
+      "observed_value": 0.5964,
+      "record_count": 1182,
+      "z_mad": 2.66,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-08-08",
+      "market": "USCA",
+      "metric": "order_volume",
+      "expected_range": [
+        2377.0177,
+        2869.9823
+      ],
+      "observed_value": 2592.0,
+      "record_count": 1176,
+      "z_mad": -0.447,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-08-08",
+      "market": "USCA",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4268,
+        0.6726
+      ],
+      "observed_value": 0.5196,
+      "record_count": 1176,
+      "z_mad": -0.859,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-08-15",
+      "market": "USCA",
+      "metric": "order_volume",
+      "expected_range": [
+        2359.0177,
+        2851.9823
+      ],
+      "observed_value": 2685.0,
+      "record_count": 1242,
+      "z_mad": 1.129,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-08-15",
+      "market": "USCA",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.3932,
+        0.7062
+      ],
+      "observed_value": 0.566,
+      "record_count": 1242,
+      "z_mad": 0.365,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-08-22",
+      "market": "USCA",
+      "metric": "order_volume",
+      "expected_range": [
+        2379.6123,
+        2867.3877
+      ],
+      "observed_value": 1483.0,
+      "record_count": 669,
+      "z_mad": -16.367,
+      "is_unusual": true,
+      "isolation_forest_flag": true,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-08-22",
+      "market": "USCA",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4268,
+        0.6726
+      ],
+      "observed_value": 0.5366,
+      "record_count": 669,
+      "z_mad": -0.373,
+      "is_unusual": false,
+      "isolation_forest_flag": true,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-08-29",
+      "market": "USCA",
+      "metric": "order_volume",
+      "expected_range": [
+        2281.1813,
+        2929.8187
+      ],
+      "observed_value": 118.0,
+      "record_count": 55,
+      "z_mad": -26.845,
+      "is_unusual": true,
+      "isolation_forest_flag": true,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-08-29",
+      "market": "USCA",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4563,
+        0.6302
+      ],
+      "observed_value": 0.3636,
+      "record_count": 55,
+      "z_mad": -7.23,
+      "is_unusual": true,
+      "isolation_forest_flag": true,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-09-05",
+      "market": "USCA",
+      "metric": "order_volume",
+      "expected_range": [
+        2268.2085,
+        2942.7915
+      ],
+      "observed_value": 94.0,
+      "record_count": 40,
+      "z_mad": -26.061,
+      "is_unusual": true,
+      "isolation_forest_flag": true,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-09-05",
+      "market": "USCA",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4483,
+        0.6266
+      ],
+      "observed_value": 0.725,
+      "record_count": 40,
+      "z_mad": 7.363,
+      "is_unusual": true,
+      "isolation_forest_flag": true,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-09-12",
+      "market": "USCA",
+      "metric": "order_volume",
+      "expected_range": [
+        2268.2085,
+        2942.7915
+      ],
+      "observed_value": 67.0,
+      "record_count": 31,
+      "z_mad": -26.341,
+      "is_unusual": true,
+      "isolation_forest_flag": true,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-09-12",
+      "market": "USCA",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.4169,
+        0.658
+      ],
+      "observed_value": 0.4194,
+      "record_count": 31,
+      "z_mad": -3.429,
+      "is_unusual": false,
+      "isolation_forest_flag": true,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-09-19",
+      "market": "USCA",
+      "metric": "order_volume",
+      "expected_range": [
+        2197.0338,
+        2990.9662
+      ],
+      "observed_value": 147.0,
+      "record_count": 60,
+      "z_mad": -21.575,
+      "is_unusual": true,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-09-19",
+      "market": "USCA",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.3542,
+        0.7207
+      ],
+      "observed_value": 0.5333,
+      "record_count": 60,
+      "z_mad": -0.079,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-09-26",
+      "market": "USCA",
+      "metric": "order_volume",
+      "expected_range": [
+        1935.6462,
+        3217.3538
+      ],
+      "observed_value": 100.0,
+      "record_count": 45,
+      "z_mad": -13.525,
+      "is_unusual": true,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-09-26",
+      "market": "USCA",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.3517,
+        0.7182
+      ],
+      "observed_value": 0.5778,
+      "record_count": 45,
+      "z_mad": 0.817,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-10-03",
+      "market": "USCA",
+      "metric": "order_volume",
+      "expected_range": [
+        0.0,
+        5540.2098
+      ],
+      "observed_value": 162.0,
+      "record_count": 73,
+      "z_mad": -1.85,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-10-03",
+      "market": "USCA",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.3286,
+        0.7414
+      ],
+      "observed_value": 0.4658,
+      "record_count": 73,
+      "z_mad": -1.174,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-10-10",
+      "market": "USCA",
+      "metric": "order_volume",
+      "expected_range": [
+        0.0,
+        4672.8122
+      ],
+      "observed_value": 45.0,
+      "record_count": 15,
+      "z_mad": -0.707,
+      "is_unusual": false,
+      "isolation_forest_flag": true,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-10-10",
+      "market": "USCA",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.3212,
+        0.7487
+      ],
+      "observed_value": 0.0667,
+      "record_count": 15,
+      "z_mad": -7.668,
+      "is_unusual": true,
+      "isolation_forest_flag": true,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-10-17",
+      "market": "USCA",
+      "metric": "order_volume",
+      "expected_range": [
+        0.0,
+        665.6264
+      ],
+      "observed_value": 84.0,
+      "record_count": 38,
+      "z_mad": -0.483,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-10-17",
+      "market": "USCA",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.2644,
+        0.8055
+      ],
+      "observed_value": 0.3421,
+      "record_count": 38,
+      "z_mad": -2.495,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-10-24",
+      "market": "USCA",
+      "metric": "order_volume",
+      "expected_range": [
+        0.0,
+        428.2787
+      ],
+      "observed_value": 9.0,
+      "record_count": 4,
+      "z_mad": -1.461,
+      "is_unusual": false,
+      "isolation_forest_flag": true,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-10-24",
+      "market": "USCA",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.1874,
+        0.8655
+      ],
+      "observed_value": 0.0,
+      "record_count": 4,
+      "z_mad": -5.434,
+      "is_unusual": true,
+      "isolation_forest_flag": true,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-10-31",
+      "market": "USCA",
+      "metric": "order_volume",
+      "expected_range": [
+        0.0,
+        355.4822
+      ],
+      "observed_value": 161.0,
+      "record_count": 77,
+      "z_mad": 0.738,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-10-31",
+      "market": "USCA",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.0814,
+        0.9039
+      ],
+      "observed_value": 0.4935,
+      "record_count": 77,
+      "z_mad": 0.007,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-11-07",
+      "market": "USCA",
+      "metric": "order_volume",
+      "expected_range": [
+        0.0,
+        352.8877
+      ],
+      "observed_value": 99.0,
+      "record_count": 46,
+      "z_mad": -0.144,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-11-07",
+      "market": "USCA",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.0008,
+        0.9584
+      ],
+      "observed_value": 0.6522,
+      "record_count": 46,
+      "z_mad": 1.261,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-11-14",
+      "market": "USCA",
+      "metric": "order_volume",
+      "expected_range": [
+        0.0,
+        307.064
+      ],
+      "observed_value": 100.0,
+      "record_count": 40,
+      "z_mad": 0.008,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-11-14",
+      "market": "USCA",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.0,
+        1.0
+      ],
+      "observed_value": 0.625,
+      "record_count": 40,
+      "z_mad": 0.916,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-11-21",
+      "market": "USCA",
+      "metric": "order_volume",
+      "expected_range": [
+        0.0,
+        231.822
+      ],
+      "observed_value": 155.0,
+      "record_count": 66,
+      "z_mad": 1.468,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-11-21",
+      "market": "USCA",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.0,
+        1.0
+      ],
+      "observed_value": 0.6212,
+      "record_count": 66,
+      "z_mad": 0.753,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-11-28",
+      "market": "USCA",
+      "metric": "order_volume",
+      "expected_range": [
+        0.0,
+        307.064
+      ],
+      "observed_value": 101.0,
+      "record_count": 43,
+      "z_mad": 0.025,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-11-28",
+      "market": "USCA",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.0,
+        1.0
+      ],
+      "observed_value": 0.4651,
+      "record_count": 43,
+      "z_mad": -0.297,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-12-05",
+      "market": "USCA",
+      "metric": "order_volume",
+      "expected_range": [
+        0.0,
+        307.564
+      ],
+      "observed_value": 111.0,
+      "record_count": 54,
+      "z_mad": 0.185,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-12-05",
+      "market": "USCA",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.0,
+        1.0
+      ],
+      "observed_value": 0.5741,
+      "record_count": 54,
+      "z_mad": 0.541,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-12-12",
+      "market": "USCA",
+      "metric": "order_volume",
+      "expected_range": [
+        0.0,
+        263.9566
+      ],
+      "observed_value": 113.0,
+      "record_count": 45,
+      "z_mad": 0.268,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-12-12",
+      "market": "USCA",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.0668,
+        0.9601
+      ],
+      "observed_value": 0.3111,
+      "record_count": 45,
+      "z_mad": -1.585,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-12-19",
+      "market": "USCA",
+      "metric": "order_volume",
+      "expected_range": [
+        25.2581,
+        175.7419
+      ],
+      "observed_value": 86.0,
+      "record_count": 34,
+      "z_mad": -0.674,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-12-19",
+      "market": "USCA",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.0,
+        1.0
+      ],
+      "observed_value": 0.3235,
+      "record_count": 34,
+      "z_mad": -0.754,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-12-26",
+      "market": "USCA",
+      "metric": "order_volume",
+      "expected_range": [
+        20.069,
+        180.931
+      ],
+      "observed_value": 110.0,
+      "record_count": 53,
+      "z_mad": 0.413,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2016-12-26",
+      "market": "USCA",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.0,
+        1.0
+      ],
+      "observed_value": 0.6792,
+      "record_count": 53,
+      "z_mad": 0.974,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-01-02",
+      "market": "USCA",
+      "metric": "order_volume",
+      "expected_range": [
+        30.4471,
+        170.5529
+      ],
+      "observed_value": 133.0,
+      "record_count": 56,
+      "z_mad": 1.624,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-01-02",
+      "market": "USCA",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.0,
+        1.0
+      ],
+      "observed_value": 0.2857,
+      "record_count": 56,
+      "z_mad": -0.866,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-01-09",
+      "market": "USCA",
+      "metric": "order_volume",
+      "expected_range": [
+        35.4471,
+        175.5529
+      ],
+      "observed_value": 120.0,
+      "record_count": 54,
+      "z_mad": 0.724,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-01-09",
+      "market": "USCA",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.0,
+        1.0
+      ],
+      "observed_value": 0.463,
+      "record_count": 54,
+      "z_mad": -0.073,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-01-16",
+      "market": "USCA",
+      "metric": "order_volume",
+      "expected_range": [
+        53.4199,
+        167.5801
+      ],
+      "observed_value": 2.0,
+      "record_count": 2,
+      "z_mad": -6.653,
+      "is_unusual": true,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    },
+    {
+      "week": "2017-01-16",
+      "market": "USCA",
+      "metric": "late_delivery_rate",
+      "expected_range": [
+        0.0,
+        1.0
+      ],
+      "observed_value": 0.0,
+      "record_count": 2,
+      "z_mad": -2.145,
+      "is_unusual": false,
+      "isolation_forest_flag": false,
+      "note": "Observation only \u2014 unusual week relative to past 12 weeks; not a causal explanation."
+    }
+  ]
+}

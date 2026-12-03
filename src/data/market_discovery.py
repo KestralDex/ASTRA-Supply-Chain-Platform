@@ -15,95 +15,170 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 RAW_DIR = PROJECT_ROOT / "data" / "raw"
 
 KNOWN_LOCATIONS = [
-    ("California", "California, US"),
     ("Los Angeles", "Los Angeles, US"),
+    ("California", "California, US"),
     ("Savannah", "Savannah, US"),
     ("Chicago", "Chicago, US"),
+    ("Dallas", "Dallas, US"),
+    ("Austin", "Austin, US"),
+    ("San Francisco", "San Francisco, US"),
     ("United States", "United States"),
     ("USA", "United States"),
-    ("Vietnam", "Vietnam"),
-    ("China", "China"),
     ("Shenzhen", "Shenzhen, China"),
-    ("Mexico", "Mexico"),
+    ("Shanghai", "Shanghai, China"),
+    ("China", "China"),
     ("Monterrey", "Monterrey, Mexico"),
+    ("Guadalajara", "Guadalajara, Mexico"),
+    ("Mexico", "Mexico"),
     ("Rotterdam", "Rotterdam, Netherlands"),
     ("Netherlands", "Netherlands"),
     ("Frankfurt", "Frankfurt, Germany"),
+    ("Hamburg", "Hamburg, Germany"),
     ("Germany", "Germany"),
+    ("Hsinchu", "Hsinchu, Taiwan"),
+    ("Taiwan", "Taiwan"),
+    ("Singapore", "Singapore"),
+    ("South Korea", "South Korea"),
+    ("Vietnam", "Vietnam"),
+    ("Mumbai", "Mumbai, India"),
+    ("India", "India"),
+    ("Tokyo", "Tokyo, Japan"),
+    ("Yokohama", "Yokohama, Japan"),
+    ("Japan", "Japan"),
+    ("San Jose", "San Jose, Costa Rica"),
+    ("Costa Rica", "Costa Rica"),
     ("Europe", "Europe"),
     ("East Asia", "East Asia"),
     ("Southeast Asia", "Southeast Asia"),
-    ("Tokyo", "Tokyo, Japan"),
-    ("Costa Rica", "Costa Rica"),
 ]
 
 MODE_KEYWORDS = {
-    "marine": "OCEAN",
-    "ocean": "OCEAN",
-    "sea": "OCEAN",
-    "port": "OCEAN",
-    "air": "AIR",
-    "flight": "AIR",
-    "rail": "RAIL",
-    "train": "RAIL",
-    "road": "ROAD",
-    "truck": "ROAD",
+    "marine": "Marine",
+    "maritime": "Marine",
+    "ocean": "Marine",
+    "sea": "Marine",
+    "vessel": "Marine",
+    "port": "Marine",
+    "airfreight": "Air",
+    "air": "Air",
+    "flight": "Air",
+    "rail": "Rail",
+    "railway": "Rail",
+    "train": "Rail",
+    "road": "Road",
+    "trucking": "Road",
+    "truck": "Road",
+    "drayage": "Road",
+    "multimodal": "Multi-modal",
+    "multi-modal": "Multi-modal",
 }
 
 CATEGORY_KEYWORDS = [
     ("freight forwarder", "Freight forwarders"),
     ("forwarder", "Freight forwarders"),
+    ("customs broker", "Customs brokers"),
+    ("customs", "Customs brokers"),
     ("manufacturer", "Manufacturers"),
     ("manufacturing", "Manufacturers"),
     ("factory", "Manufacturers"),
+    ("foundry", "Manufacturers"),
     ("supplier", "Suppliers"),
     ("distributor", "Distributors"),
     ("warehouse", "Warehouses"),
-    ("customs", "Customs brokers"),
-    ("port", "Ports / Terminals"),
+    ("warehousing", "Warehouses"),
+    ("terminal", "Ports / Terminals"),
+]
+
+PRODUCT_KEYWORDS = [
+    (("textile", "apparel", "garment", "footwear", "cleats"), "HS 6109 / Textiles"),
+    (("microelectronic", "electronic", "electronics", "chip", "semiconductor", "sensor", "battery"), "Electronics / Sensors"),
+    (("polymer", "plastic", "resin"), "Polymers & Materials"),
 ]
 
 
-def parse_discovery_query(query: str) -> dict[str, str]:
-    """Extract structured intent chips from natural-language discovery queries."""
+def parse_discovery_query(query: str) -> dict[str, Any]:
+    """Extract structured intent chips from natural-language discovery queries.
+
+    Returns explicit 'not understood' instead of guessing when no supply-chain
+    category, location, transport mode, or product signal is detected.
+    """
     q = (query or "").strip()
+    if not q:
+        return {
+            "status": "empty",
+            "understood": True,
+            "category": "All categories",
+            "destination": "Any",
+            "origin": "Any",
+            "mode": "Any",
+            "product": "Any",
+        }
+
     ql = q.lower()
 
     category = "All categories"
     for kw, label in CATEGORY_KEYWORDS:
-        if kw in ql:
+        if re.search(rf"\b{re.escape(kw)}s?\b", ql) or kw in ql:
             category = label
             break
 
     destination = "Any"
     origin = "Any"
-    for kw, canonical in KNOWN_LOCATIONS:
-        idx = ql.find(kw.lower())
-        if idx == -1:
+    matched_spans: list[tuple[int, int]] = []
+    for kw, canonical in sorted(KNOWN_LOCATIONS, key=lambda kv: -len(kv[0])):
+        m = re.search(rf"\b{re.escape(kw.lower())}\b", ql)
+        if not m:
             continue
-        before = ql[max(0, idx - 22) : idx]
-        if any(p in before for p in ("serving ", "to ", "into ", "destination ")):
-            destination = canonical
-        elif any(p in before for p in ("from ", "in ", "origin ")):
-            origin = canonical
+        start, end = m.span()
+        # Skip if already subsumed by a longer match (e.g. Shenzhen vs China if adjacent, or San Jose vs Jose)
+        if any(s <= start and end <= e for s, e in matched_spans):
+            continue
+        matched_spans.append((start, end))
+
+        before = ql[max(0, start - 26) : start]
+        if any(p in before for p in ("serving ", "to ", "into ", "destination ", "bound for ")):
+            if destination == "Any":
+                destination = canonical
+        elif any(p in before for p in ("from ", "in ", "at ", "origin ", "near ")):
+            if origin == "Any":
+                origin = canonical
         elif destination == "Any":
             destination = canonical
 
-    mode = "Marine"
+    mode = "Any"
     for kw, canonical_mode in MODE_KEYWORDS.items():
         if re.search(rf"\b{re.escape(kw)}\b", ql):
-            mode = canonical_mode.title() if canonical_mode != "OCEAN" else "Marine"
+            mode = canonical_mode
             break
 
     product = "Any"
-    if "textile" in ql or "apparel" in ql or "garment" in ql:
-        product = "HS 6109 / Textiles"
-    elif "microelectronic" in ql or "chip" in ql or "semiconductor" in ql or "sensor" in ql:
-        product = "Electronics / Sensors"
-    elif "polymer" in ql or "plastic" in ql:
-        product = "Polymers & Materials"
+    for kws, label in PRODUCT_KEYWORDS:
+        if any(re.search(rf"\b{re.escape(k)}s?\b", ql) or k in ql for k in kws):
+            product = label
+            break
+
+    understood = any([
+        category != "All categories",
+        destination != "Any",
+        origin != "Any",
+        mode != "Any",
+        product != "Any",
+    ])
+
+    if not understood:
+        return {
+            "status": "not understood",
+            "understood": False,
+            "category": "not understood",
+            "destination": "not understood",
+            "origin": "not understood",
+            "mode": "not understood",
+            "product": "not understood",
+        }
 
     return {
+        "status": "understood",
+        "understood": True,
         "category": category,
         "destination": destination,
         "origin": origin,

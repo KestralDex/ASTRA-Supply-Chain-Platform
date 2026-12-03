@@ -1,0 +1,122 @@
+{
+  "model_name": "astra_tempo_duration",
+  "model_version": "v1.0-tempo-hgb",
+  "training_timestamp": "2026-12-03T01:32:25.965352+00:00",
+  "data_classification": "HISTORICAL_DEMONSTRATION_NOT_MERCHANT_DATA",
+  "dataset": "DataCoSupplyChainDataset.csv",
+  "dataset_sha256": "994b3c8d24049cc46bf20e8161fedece9a9b95376cc0dc929921d76cf6b9bc0d",
+  "target": "Days for shipping (real)",
+  "features_categorical": [
+    "Shipping Mode",
+    "Type",
+    "Market",
+    "Customer Segment",
+    "Category Name",
+    "Department Name"
+  ],
+  "features_numeric": [
+    "Order Item Quantity",
+    "Order Item Product Price",
+    "Order Item Discount Rate",
+    "order_hour",
+    "order_dayofweek"
+  ],
+  "splits": {
+    "strategy": "order_id_grouped_chronological",
+    "n_train": 115532,
+    "n_val": 28880,
+    "n_test": 36107,
+    "train_date_range": {
+      "min": "2015-01-01T00:00:00",
+      "max": "2016-11-05T14:28:00"
+    },
+    "val_date_range": {
+      "min": "2016-11-05T14:49:00",
+      "max": "2017-04-22T14:56:00"
+    },
+    "test_date_range": {
+      "min": "2017-04-22T15:17:00",
+      "max": "2018-01-31T23:38:00"
+    }
+  },
+  "test_results": {
+    "baseline_scheduled_days": {
+      "mae": 1.2848,
+      "rmse": 1.5913,
+      "median_ae": 1.0,
+      "bias": -0.5643,
+      "n_samples": 36107
+    },
+    "baseline_mode_median": {
+      "mae": 0.9782,
+      "rmse": 1.2702,
+      "median_ae": 1.0,
+      "bias": -0.0206,
+      "n_samples": 36107
+    },
+    "tempo_point": {
+      "mae": 0.9493,
+      "rmse": 1.2588,
+      "median_ae": 1.0,
+      "bias": 0.0084,
+      "n_samples": 36107,
+      "interval_coverage_80": 0.9747,
+      "mean_interval_width": 3.1935
+    },
+    "tempo_p50_quantile": {
+      "mae": 0.9493,
+      "rmse": 1.2588,
+      "median_ae": 1.0,
+      "bias": 0.0084,
+      "n_samples": 36107,
+      "interval_coverage_80": 0.9747,
+      "mean_interval_width": 3.1935
+    },
+    "beats_scheduled_baseline_mae": true,
+    "beats_mode_median_baseline_mae": true
+  },
+  "wink_agreement": {
+    "wink_model_available": true,
+    "wink_model_version": "v2.0-wink-hgb",
+    "agreement_rate_point_vs_wink": 0.9742,
+    "agreement_rate_p50_vs_wink": 0.9742,
+    "contradictions_wink_late_tempo_ontime": 2,
+    "contradictions_wink_ontime_tempo_late": 930,
+    "by_shipping_mode": [
+      {
+        "shipping_mode": "First Class",
+        "n_samples": 5550,
+        "agreement_rate": 1.0,
+        "wink_late_rate": 1.0,
+        "tempo_late_rate": 1.0
+      },
+      {
+        "shipping_mode": "Same Day",
+        "n_samples": 1959,
+        "agreement_rate": 0.5329,
+        "wink_late_rate": 0.5329,
+        "tempo_late_rate": 1.0
+      },
+      {
+        "shipping_mode": "Second Class",
+        "n_samples": 7041,
+        "agreement_rate": 1.0,
+        "wink_late_rate": 1.0,
+        "tempo_late_rate": 1.0
+      },
+      {
+        "shipping_mode": "Standard Class",
+        "n_samples": 21557,
+        "agreement_rate": 0.9992,
+        "wink_late_rate": 0.0001,
+        "tempo_late_rate": 0.0007
+      }
+    ],
+    "explanation": "930 of 932 contradictions occur where TEMPO (> scheduled_days) predicts late while WINK (< 0.50) does not, overwhelmingly in Same Day (scheduled=0d): continuous duration predictions (~0.4-0.5d) are strictly > 0.0d even when discrete real duration rounds to 0 days (~54% on-time in DataCo), whereas WINK classifies Same Day at 53.3%."
+  },
+  "known_limitations": [
+    "Historical demonstration data (DataCo Global Supply Chain 2015-2018), not live merchant data.",
+    "Real shipping duration in DataCo is discrete (0-6 days) and varies heavily within Standard Class (2-6 days), limiting order-time MAE precision.",
+    "Does not ingest live carrier transit feeds, port congestion, or customs holds."
+  ]
+}
