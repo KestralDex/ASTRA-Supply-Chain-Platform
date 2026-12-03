@@ -202,10 +202,22 @@ def test_auth_signup_login_me_and_logout(tmp_path: Path):
         assert good_login.status_code == 200
         token = good_login.json()["token"]
 
-        # /api/auth/me with Bearer token
+        # /api/auth/session returns 200 without throwing 401 when anonymous or authenticated
+        anon_sess = auth_client.get("/api/auth/session")
+        assert anon_sess.status_code == 200
+        assert anon_sess.json()["authenticated"] is False
+
+        # /api/auth/me and /api/auth/session with Bearer token
         me_resp = auth_client.get("/api/auth/me", headers={"Authorization": f"Bearer {token}"})
         assert me_resp.status_code == 200
         assert me_resp.json()["full_name"] == "Sakshi Operator"
+
+        auth_sess = auth_client.get(
+            "/api/auth/session", headers={"Authorization": f"Bearer {token}"}
+        )
+        assert auth_sess.status_code == 200
+        assert auth_sess.json()["authenticated"] is True
+        assert auth_sess.json()["user"]["email"] == "sakshi@astra.io"
 
         # Logout revokes the token server-side and clears the session cookie
         logout_resp = auth_client.post(

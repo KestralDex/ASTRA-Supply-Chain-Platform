@@ -131,9 +131,9 @@ export default function LandingPage() {
   useEffect(() => {
     let active = true;
     api
-      .me()
-      .then((u) => {
-        if (active) setAuthUser(u);
+      .session()
+      .then((res) => {
+        if (active) setAuthUser(res.authenticated ? res.user : null);
       })
       .catch(() => {
         if (active) setAuthUser(null);

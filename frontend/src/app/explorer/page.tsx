@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import {
   Bar,
@@ -50,8 +51,22 @@ import {
   AerospaceErrorBanner,
   StatusBadge,
 } from "@/components/astra/AstraPrimitives";
-import { ExplorerArcGisMap } from "@/components/astra/ExplorerArcGisMap";
 import { useDetailDrawer } from "@/components/DrawerContext";
+
+const ExplorerArcGisMap = dynamic(
+  () =>
+    import("@/components/astra/ExplorerArcGisMap").then(
+      (m) => m.ExplorerArcGisMap
+    ),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="flex h-[360px] items-center justify-center rounded-xl border border-white/[0.07] bg-[#050A14] text-xs text-slate-400">
+        Loading geospatial map module...
+      </div>
+    ),
+  }
+);
 
 type AggMode = "count" | "sum" | "avg" | "min" | "max";
 type ChartKind = "Bar" | "Line" | "Pie" | "Scatter";

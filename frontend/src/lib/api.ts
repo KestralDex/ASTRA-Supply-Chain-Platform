@@ -411,6 +411,11 @@ export interface AuthUser {
   token?: string | null;
 }
 
+export interface AuthSessionResponse {
+  authenticated: boolean;
+  user: AuthUser | null;
+}
+
 export interface ExplorerColumnInfo {
   name: string;
   type: "text" | "number" | "date" | "empty";
@@ -676,9 +681,65 @@ export interface LoginPayload {
   password: string;
 }
 
+const AUTH_TOKEN_KEY = "astra_token";
+const AUTH_USER_KEY = "astra_user";
+
+export function getStoredAuthUser(): AuthUser | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.sessionStorage.getItem(AUTH_USER_KEY);
+    if (!raw) return null;
+    return JSON.parse(raw) as AuthUser;
+  } catch {
+    return null;
+  }
+}
+
+export function setStoredAuthSession(user: AuthUser): void {
+  if (typeof window === "undefined") return;
+  try {
+    if (user.token) {
+      window.sessionStorage.setItem(AUTH_TOKEN_KEY, user.token);
+    }
+    const { token: _omit, ...publicUser } = user;
+    void _omit;
+    window.sessionStorage.setItem(AUTH_USER_KEY, JSON.stringify(publicUser));
+    window.localStorage.removeItem(AUTH_TOKEN_KEY);
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export function clearStoredAuthSession(): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.sessionStorage.removeItem(AUTH_TOKEN_KEY);
+    window.sessionStorage.removeItem(AUTH_USER_KEY);
+    window.localStorage.removeItem(AUTH_TOKEN_KEY);
+  } catch {
+    // ignore storage errors
+  }
+}
+
+const _inflightGets = new Map<string, Promise<unknown>>();
+
+function dedupedGet<T>(path: string): Promise<T> {
+  const existing = _inflightGets.get(path);
+  if (existing) return existing as Promise<T>;
+  const promise = apiFetch<T>(path).finally(() => {
+    _inflightGets.delete(path);
+  });
+  _inflightGets.set(path, promise);
+  return promise;
+}
+
 async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
+  const isCredentialSubmit =
+    path === "/api/auth/login" || path === "/api/auth/signup";
   const token =
-    typeof window !== "undefined" ? window.sessionStorage.getItem("astra_token") : null;
+    !isCredentialSubmit && typeof window !== "undefined"
+      ? window.sessionStorage.getItem(AUTH_TOKEN_KEY)
+      : null;
   const res = await fetch(`${API_BASE_URL}${path}`, {
     ...init,
     credentials: "include",
@@ -693,12 +754,10 @@ async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
     if (
       res.status === 401 &&
       typeof window !== "undefined" &&
-      path !== "/api/auth/login" &&
-      path !== "/api/auth/signup"
+      !isCredentialSubmit
     ) {
-      window.sessionStorage.removeItem("astra_token");
-      window.localStorage.removeItem("astra_token");
-      if (path !== "/api/auth/me") {
+      clearStoredAuthSession();
+      if (path !== "/api/auth/me" && path !== "/api/auth/session") {
         window.dispatchEvent(new Event("astra:unauthorized"));
       }
     }
@@ -715,32 +774,44 @@ async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export const api = {
-  health: () => apiFetch<HealthResponse>("/api/health"),
-  signup: (payload: SignupPayload) =>
-    apiFetch<AuthUser>("/api/auth/signup", {
+  health: () => dedupedGet<HealthResponse>("/api/health"),
+  signup: async (payload: SignupPayload) => {
+    const user = await apiFetch<AuthUser>("/api/auth/signup", {
       method: "POST",
       body: JSON.stringify(payload),
-    }),
-  login: (payload: LoginPayload) =>
-    apiFetch<AuthUser>("/api/auth/login", {
+    });
+    setStoredAuthSession(user);
+    return user;
+  },
+  login: async (payload: LoginPayload) => {
+    const user = await apiFetch<AuthUser>("/api/auth/login", {
       method: "POST",
       body: JSON.stringify(payload),
-    }),
-  logout: () =>
-    apiFetch<{ ok: boolean }>("/api/auth/logout", {
-      method: "POST",
-    }),
+    });
+    setStoredAuthSession(user);
+    return user;
+  },
+  logout: async () => {
+    try {
+      return await apiFetch<{ ok: boolean }>("/api/auth/logout", {
+        method: "POST",
+      });
+    } finally {
+      clearStoredAuthSession();
+    }
+  },
   me: () => apiFetch<AuthUser>("/api/auth/me"),
+  session: () => dedupedGet<AuthSessionResponse>("/api/auth/session"),
   predictRisk: (payload: RiskPredictPayload) =>
     apiFetch<RiskPredictResponse>("/api/risk/predict", {
       method: "POST",
       body: JSON.stringify(payload),
     }),
-  edaSummary: (limit = 50) => apiFetch<EdaSummaryResponse>(`/api/eda/summary?limit=${limit}`),
-  intelligenceCatalog: () => apiFetch<IntelligenceCatalogResponse>("/api/intelligence/catalog"),
-  explorerSnapshot: () => apiFetch<ExplorerSnapshotResponse>("/api/explorer"),
+  edaSummary: (limit = 50) => dedupedGet<EdaSummaryResponse>(`/api/eda/summary?limit=${limit}`),
+  intelligenceCatalog: () => dedupedGet<IntelligenceCatalogResponse>("/api/intelligence/catalog"),
+  explorerSnapshot: () => dedupedGet<ExplorerSnapshotResponse>("/api/explorer"),
   explorerSyncLogs: () =>
-    apiFetch<{ tenant_id: string; logs: ExplorerSyncLog[] }>("/api/explorer/sync-logs"),
+    dedupedGet<{ tenant_id: string; logs: ExplorerSyncLog[] }>("/api/explorer/sync-logs"),
   uploadExplorerCsv: async (payload: {
     file: File;
     title?: string;
@@ -855,7 +926,7 @@ export const api = {
     return apiFetch<MarketDiscoveryResponse>(`/api/market-discovery${suffix}`);
   },
   networkTwin: (graph: "demo_12" | "enterprise_21" = "demo_12") =>
-    apiFetch<NetworkTwinResponse>(`/api/network/twin?graph=${encodeURIComponent(graph)}`),
+    dedupedGet<NetworkTwinResponse>(`/api/network/twin?graph=${encodeURIComponent(graph)}`),
   simulateCascade: (payload: CascadeSimulationRequest) =>
     apiFetch<CascadeSimulationResponse>("/api/simulation/cascade", {
       method: "POST",
@@ -903,8 +974,8 @@ export const api = {
       body: JSON.stringify(payload),
     }),
   governanceLedger: () =>
-    apiFetch<{ total_entries: number; entries: GovernanceLedgerEntry[] }>("/api/governance/ledger"),
-  governanceCompliance: () => apiFetch<GovernanceComplianceResponse>("/api/governance/compliance"),
+    dedupedGet<{ total_entries: number; entries: GovernanceLedgerEntry[] }>("/api/governance/ledger"),
+  governanceCompliance: () => dedupedGet<GovernanceComplianceResponse>("/api/governance/compliance"),
 };
 
 export interface DurationPredictResponse {

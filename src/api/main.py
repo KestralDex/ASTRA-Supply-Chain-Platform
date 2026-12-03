@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import threading
 import uuid
 from dataclasses import asdict
 from datetime import datetime, timezone
@@ -31,6 +32,7 @@ from src.api.auth import (
 from src.api.schemas import (
     AuralisScoreRequest,
     AuralisScoreResponse,
+    AuthSessionResponse,
     AuthUserResponse,
     CascadeSimulationRequest,
     CascadeSimulationResponse,
@@ -150,37 +152,72 @@ app.add_middleware(
 )
 
 
+_MODEL_CACHE_LOCK = threading.RLock()
+_DATA_CACHE_LOCK = threading.RLock()
+_EXPLORER_CACHE_LOCK = threading.RLock()
+
+
 @lru_cache(maxsize=1)
-def _get_model_metadata() -> dict[str, Any]:
+def _get_model_metadata_cached() -> dict[str, Any]:
     if not METADATA_PATH.is_file():
         return {}
     with METADATA_PATH.open("r", encoding="utf-8") as f:
         return json.load(f)
 
 
+def _get_model_metadata() -> dict[str, Any]:
+    with _MODEL_CACHE_LOCK:
+        return _get_model_metadata_cached()
+
+
 @lru_cache(maxsize=1)
-def _get_risk_pipeline():
+def _get_risk_pipeline_cached():
     return load_model_artifact(MODEL_PATH)
 
 
+def _get_risk_pipeline():
+    with _MODEL_CACHE_LOCK:
+        return _get_risk_pipeline_cached()
+
+
 @lru_cache(maxsize=1)
-def _get_wink_runtime():
+def _get_wink_runtime_cached():
     return load_wink_runtime()
 
 
+def _get_wink_runtime():
+    with _MODEL_CACHE_LOCK:
+        return _get_wink_runtime_cached()
+
+
 @lru_cache(maxsize=1)
-def _get_tempo_runtime():
+def _get_tempo_runtime_cached():
     return load_tempo_runtime()
 
 
+def _get_tempo_runtime():
+    with _MODEL_CACHE_LOCK:
+        return _get_tempo_runtime_cached()
+
+
 @lru_cache(maxsize=1)
-def _get_flux_runtime():
+def _get_flux_runtime_cached():
     return load_flux_runtime()
 
 
+def _get_flux_runtime():
+    with _MODEL_CACHE_LOCK:
+        return _get_flux_runtime_cached()
+
+
 @lru_cache(maxsize=1)
-def _get_sentry_runtime():
+def _get_sentry_runtime_cached():
     return load_sentry_runtime()
+
+
+def _get_sentry_runtime():
+    with _MODEL_CACHE_LOCK:
+        return _get_sentry_runtime_cached()
 
 
 def _load_json_safe(path: Path) -> dict[str, Any]:
@@ -199,10 +236,18 @@ def _resolve_dataset_path() -> Path:
 
 
 @lru_cache(maxsize=1)
-def _get_dataset() -> tuple[pd.DataFrame, Path]:
+def _get_dataset_cached() -> tuple[pd.DataFrame, Path]:
     path = _resolve_dataset_path()
-    df = load_csv(path)
+    if path.name == "DataCoSupplyChainDataset.csv":
+        df = load_csv(path, encoding="latin-1", fallback_encodings=("utf-8",))
+    else:
+        df = load_csv(path)
     return df, path
+
+
+def _get_dataset() -> tuple[pd.DataFrame, Path]:
+    with _DATA_CACHE_LOCK:
+        return _get_dataset_cached()
 
 
 def _classify_risk_tier(prob: float) -> str:
@@ -276,7 +321,7 @@ def _compute_feature_explanations(
 
 
 @lru_cache(maxsize=1)
-def _compute_leakage_comparison() -> LeakageComparison:
+def _compute_leakage_comparison_cached() -> LeakageComparison:
     """Compare clean chronological 80/20 split vs. post-order leaked features."""
     df, _ = _get_dataset()
     train_df, test_df = chronological_split(df, train_fraction=0.8)
@@ -354,6 +399,11 @@ def _compute_leakage_comparison() -> LeakageComparison:
             "and chronological 80/20 splitting so production accuracy reflects real pre-dispatch performance."
         ),
     )
+
+
+def _compute_leakage_comparison() -> LeakageComparison:
+    with _DATA_CACHE_LOCK:
+        return _compute_leakage_comparison_cached()
 
 
 # -----------------------------------------------------------------------------
@@ -532,9 +582,10 @@ def _compute_dataco_summary_stats(path_str: str, mtime_ns: int) -> dict[str, Any
 
 
 def _get_dataco_summary_stats() -> dict[str, Any]:
-    _, path = _get_dataset()
-    mtime_ns = path.stat().st_mtime_ns if path.is_file() else 0
-    return _compute_dataco_summary_stats(str(path), mtime_ns)
+    with _DATA_CACHE_LOCK:
+        _, path = _get_dataset()
+        mtime_ns = path.stat().st_mtime_ns if path.is_file() else 0
+        return _compute_dataco_summary_stats(str(path), mtime_ns)
 
 
 @app.get(
@@ -1199,6 +1250,25 @@ def auth_me(request: Request) -> AuthUserResponse:
     )
 
 
+@app.get("/api/auth/session", response_model=AuthSessionResponse, tags=["Authentication"])
+def auth_session(request: Request) -> AuthSessionResponse:
+    """Non-throwing session check so public pages do not emit 401 console errors."""
+    claims = get_current_user_from_request(request)
+    if not claims:
+        return AuthSessionResponse(authenticated=False, user=None)
+    return AuthSessionResponse(
+        authenticated=True,
+        user=AuthUserResponse(
+            user_id=str(claims["sub"]),
+            full_name=str(claims["full_name"]),
+            email=str(claims["email"]),
+            organization=str(claims["organization"]),
+            role=str(claims["role"]),
+            token=None,
+        ),
+    )
+
+
 # -----------------------------------------------------------------------------
 # Data Explorer Feed Endpoints (powered by src.data.astra_explorer_data)
 # -----------------------------------------------------------------------------
@@ -1215,7 +1285,18 @@ def _load_explorer_cached(folder_str: str) -> dict[str, Any]:
 
 
 def _get_explorer_datasets() -> dict[str, Any]:
-    return _load_explorer_cached(str(_get_explorer_folder()))
+    with _EXPLORER_CACHE_LOCK:
+        return _load_explorer_cached(str(_get_explorer_folder()))
+
+
+@lru_cache(maxsize=4)
+def _explorer_snapshot_cached(folder_str: str) -> dict[str, Any]:
+    return explorer_snapshot(_load_explorer_cached(folder_str))
+
+
+def _get_shared_explorer_snapshot() -> dict[str, Any]:
+    with _EXPLORER_CACHE_LOCK:
+        return _explorer_snapshot_cached(str(_get_explorer_folder()))
 
 
 @app.get(
@@ -1228,7 +1309,7 @@ def get_explorer_snapshot(
     """Return tenant-isolated merchant datasets + shared demo/external profiles."""
     tenant_id = resolve_tenant_id(claims)
     merchant_profiles = list_merchant_profiles(tenant_id)
-    shared_snap = explorer_snapshot(_get_explorer_datasets())
+    shared_snap = _get_shared_explorer_snapshot()
 
     # Merchant datasets come first (priority order), followed by shared demo/external
     merchant_ids = {p["id"] for p in merchant_profiles}

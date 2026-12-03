@@ -230,6 +230,11 @@ class AuthUserResponse(BaseModel):
     token: str | None = None
 
 
+class AuthSessionResponse(BaseModel):
+    authenticated: bool
+    user: AuthUserResponse | None = None
+
+
 class DurationPredictResponse(BaseModel):
     predicted_days: float
     p10_days: float

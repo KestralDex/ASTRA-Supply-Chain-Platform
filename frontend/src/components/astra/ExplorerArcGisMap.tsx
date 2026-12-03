@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import "@arcgis/core/assets/esri/themes/dark/main.css";
 import type { ExplorerGeoFeature } from "@/lib/api";
 
 interface ExplorerArcGisMapProps {

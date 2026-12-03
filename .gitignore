@@ -20,6 +20,7 @@ data/external/*
 # Runtime logs (keep models and artifacts tracked)
 logs/*.log
 logs/*.jsonl
+logs/.auth_secret
 !logs/.gitkeep
 
 # Frontend (Next.js)

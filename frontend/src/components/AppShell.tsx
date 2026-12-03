@@ -21,7 +21,14 @@ import {
   X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { api, AuthUser, HealthResponse } from "@/lib/api";
+import {
+  api,
+  AuthUser,
+  clearStoredAuthSession,
+  getStoredAuthUser,
+  HealthResponse,
+  setStoredAuthSession,
+} from "@/lib/api";
 import { DrawerProvider } from "@/components/DrawerContext";
 import {
   IntelligenceProvider,
@@ -237,6 +244,7 @@ function WorkspaceShell({
                 )}
                 <Link
                   href={item.href}
+                  prefetch={item.href === "/my-data" ? false : undefined}
                   onClick={() => setMobileOpen(false)}
                   className={cn(
                     "group flex items-center justify-between rounded-xl px-3 py-2.5 text-xs font-medium transition-colors",
@@ -442,6 +450,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (typeof window === "undefined") return;
     const onUnauthorized = () => {
+      clearStoredAuthSession();
       setUser(null);
       setAuthChecked(true);
       if (!isStandaloneRoute) {
@@ -453,6 +462,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }, [isStandaloneRoute, router]);
 
   useEffect(() => {
+    if (isStandaloneRoute || health) return;
+    let active = true;
+    api
+      .health()
+      .then((res) => {
+        if (active) setHealth(res);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [isStandaloneRoute, health]);
+
+  useEffect(() => {
     if (isStandaloneRoute) {
       if (isAuthRoute && user) {
         setUser(null);
@@ -460,30 +483,40 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       setAuthChecked(true);
       return;
     }
+
+    const cachedUser = getStoredAuthUser();
+    if (cachedUser && !user) {
+      setUser(cachedUser);
+      setAuthChecked(true);
+    }
+
     if (user) {
       setAuthChecked(true);
       return;
     }
+
     let active = true;
-    setAuthChecked(false);
-    if (!health) {
-      api
-        .health()
-        .then((res) => {
-          if (active) setHealth(res);
-        })
-        .catch(() => {});
+    if (!cachedUser) {
+      setAuthChecked(false);
     }
     api
-      .me()
-      .then((u) => {
-        if (active) {
-          setUser(u);
+      .session()
+      .then((res) => {
+        if (!active) return;
+        if (res.authenticated && res.user) {
+          setStoredAuthSession(res.user);
+          setUser(res.user);
           setAuthChecked(true);
+        } else {
+          clearStoredAuthSession();
+          setUser(null);
+          setAuthChecked(true);
+          router.replace(`/login?next=${encodeURIComponent(pathnameRef.current)}`);
         }
       })
       .catch(() => {
-        if (active) {
+        if (!active) return;
+        if (!cachedUser) {
           setUser(null);
           setAuthChecked(true);
           router.replace(`/login?next=${encodeURIComponent(pathnameRef.current)}`);
@@ -492,7 +525,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return () => {
       active = false;
     };
-  }, [isStandaloneRoute, isAuthRoute, user, health, router]);
+  }, [isStandaloneRoute, isAuthRoute, user, router]);
 
   const handleLogout = async () => {
     try {
@@ -500,10 +533,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     } catch {
       // ignore
     }
-    if (typeof window !== "undefined") {
-      window.sessionStorage.removeItem("astra_token");
-      window.localStorage.removeItem("astra_token");
-    }
+    clearStoredAuthSession();
     setUser(null);
     router.push("/login");
   };

@@ -41,37 +41,82 @@ def to_number(value):
 
 
 def to_date(value):
+    s = value.strip()
+    if not s:
+        return None
     for fmt in DATE_FORMATS:
         try:
-            return datetime.strptime(value.strip(), fmt).date()
+            return datetime.strptime(s, fmt).date()
         except ValueError:
             pass
     return None
 
 
+def _to_date_with_fmt(value, preferred_fmt=None):
+    s = value.strip()
+    if not s:
+        return None, preferred_fmt
+    strptime = datetime.strptime
+    if preferred_fmt is not None:
+        try:
+            return strptime(s, preferred_fmt).date(), preferred_fmt
+        except ValueError:
+            pass
+    for fmt in DATE_FORMATS:
+        if fmt == preferred_fmt:
+            continue
+        try:
+            return strptime(s, fmt).date(), fmt
+        except ValueError:
+            pass
+    return None, preferred_fmt
+
+
 def column_type(name, values):
-    filled = [v for v in values if v != ""]
-    if not filled:
+    has_val = False
+    is_date = True
+    is_num = not bool(re.search(r"(^|[_ ])(id|code|zip|zipcode)$", name, re.I))
+    date_fmt = None
+
+    for v in values:
+        if v == "":
+            continue
+        has_val = True
+        if is_date:
+            d, date_fmt = _to_date_with_fmt(v, date_fmt)
+            if d is None:
+                is_date = False
+        if is_num and to_number(v) is None:
+            is_num = False
+        if not is_date and not is_num:
+            return "text"
+
+    if not has_val:
         return "empty"
-    if all(to_date(v) for v in filled):
+    if is_date:
         return "date"
-    # identifiers and codes are labels, not measures
-    if re.search(r"(^|[_ ])(id|code|zip|zipcode)$", name, re.I):
-        return "text"
-    if all(to_number(v) is not None for v in filled):
+    if is_num:
         return "number"
     return "text"
 
 
-def read_csv(path):
-    for encoding in ("utf-8-sig", "latin-1"):
+def read_csv(path, keep_filter=None):
+    path = Path(path)
+    encodings = ("latin-1", "utf-8-sig") if path.name == "DataCoSupplyChainDataset.csv" else ("utf-8-sig", "latin-1")
+    for encoding in encodings:
         try:
             with open(path, newline="", encoding=encoding) as handle:
                 reader = csv.DictReader(handle)
-                rows = [{k: (v or "").strip() for k, v in r.items() if k is not None} for r in reader]
-                return list(reader.fieldnames or []), rows
+                raw_cols = list(reader.fieldnames or [])
+                if keep_filter is not None:
+                    cols = [c for c in raw_cols if keep_filter(c)]
+                else:
+                    cols = raw_cols
+                rows = [{c: (r.get(c) or "").strip() for c in cols} for r in reader]
+                return raw_cols, rows
         except UnicodeDecodeError:
             continue
+    return [], []
 
 
 def load(folder):
@@ -79,11 +124,10 @@ def load(folder):
     for path in sorted(Path(folder).glob("*.csv")):
         meta_path = path.with_suffix(".meta.json")
         meta = json.loads(meta_path.read_text(encoding="utf-8")) if meta_path.exists() else {}
-        columns, rows = read_csv(path)
-        hidden = [c for c in columns if SENSITIVE.search(c)]
-        columns = [c for c in columns if c not in hidden]
-        rows = [{c: r.get(c, "") for c in columns} for r in rows]
-        types = {c: column_type(c, [r[c] for r in rows]) for c in columns}
+        raw_cols, rows = read_csv(path, keep_filter=lambda c: not SENSITIVE.search(c))
+        hidden = [c for c in raw_cols if SENSITIVE.search(c)]
+        columns = [c for c in raw_cols if not SENSITIVE.search(c)]
+        types = {c: column_type(c, (r[c] for r in rows)) for c in columns}
         origin = str(meta.get("origin", "")).upper()
         datasets[path.stem] = {
             "meta": meta, "columns": columns, "rows": rows, "types": types, "hidden": hidden,
@@ -96,10 +140,25 @@ def load(folder):
 def profile(key, ds):
     meta, rows, columns, types = ds["meta"], ds["rows"], ds["columns"], ds["types"]
     cells = len(rows) * len(columns)
-    filled = sum(1 for r in rows for c in columns if r[c] != "")
+    missing_counts = {c: 0 for c in columns}
+    for r in rows:
+        for c in columns:
+            if r[c] == "":
+                missing_counts[c] += 1
+    filled = cells - sum(missing_counts.values())
     duplicates = len(rows) - len({tuple(r.values()) for r in rows})
     date_col = meta.get("date_column") or next((c for c in columns if types[c] == "date"), None)
-    dates = sorted(filter(None, (to_date(r.get(date_col, "")) for r in rows))) if date_col else []
+    min_date = None
+    max_date = None
+    if date_col:
+        date_fmt = None
+        for r in rows:
+            d, date_fmt = _to_date_with_fmt(r.get(date_col, ""), date_fmt)
+            if d is not None:
+                if min_date is None or d < min_date:
+                    min_date = d
+                if max_date is None or d > max_date:
+                    max_date = d
     status = "SYNTHETIC" if meta.get("status") == "SYNTHETIC" else meta.get("status", "UNAVAILABLE")
     return {
         "id": key,
@@ -109,11 +168,11 @@ def profile(key, ds):
         "origin": ds["origin"],
         "status": status,
         "record_count": len(rows),
-        "columns": [{"name": c, "type": types[c], "missing": sum(r[c] == "" for r in rows)} for c in columns],
+        "columns": [{"name": c, "type": types[c], "missing": missing_counts[c]} for c in columns],
         "hidden_sensitive_columns": ds["hidden"],
         "dimensions": [c for c in columns if types[c] in ("text", "date")],
         "measures": [c for c in columns if types[c] == "number"],
-        "observation_period": [dates[0].isoformat(), dates[-1].isoformat()] if dates else None,
+        "observation_period": [min_date.isoformat(), max_date.isoformat()] if min_date and max_date else None,
         "quality": {
             "completeness_pct": round(100 * filled / cells, 2) if cells else None,
             "duplicate_rows": duplicates if rows else None,

@@ -24,6 +24,7 @@ from fastapi import HTTPException, Request, Response
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 USERS_STORE_PATH = PROJECT_ROOT / "logs" / "users.jsonl"
 REVOKED_TOKENS_PATH = PROJECT_ROOT / "logs" / "revoked_tokens.jsonl"
+DEV_SECRET_PATH = PROJECT_ROOT / "logs" / ".auth_secret"
 
 SESSION_COOKIE_NAME = "astra_session"
 SESSION_TTL_SECONDS = 60 * 60 * 12  # 12 hours
@@ -38,16 +39,31 @@ LOCKOUT_WINDOW_SECONDS = 300  # 5 minutes
 
 EMAIL_RE = re.compile(r"^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$")
 
+_EPHEMERAL_DEV_SECRET = secrets.token_bytes(32)
+_CACHED_DEV_SECRET: bytes | None = None
+
 
 def _get_signing_secret() -> bytes:
+    global _CACHED_DEV_SECRET
     secret = os.getenv("ASTRA_AUTH_SECRET")
     if secret:
         return secret.encode("utf-8")
-    # Ephemeral fallback for local dev if env var not set
-    return _EPHEMERAL_DEV_SECRET
-
-
-_EPHEMERAL_DEV_SECRET = secrets.token_bytes(32)
+    if _CACHED_DEV_SECRET is not None:
+        return _CACHED_DEV_SECRET
+    try:
+        if DEV_SECRET_PATH.is_file():
+            raw = DEV_SECRET_PATH.read_text(encoding="utf-8").strip()
+            if raw:
+                _CACHED_DEV_SECRET = bytes.fromhex(raw)
+                return _CACHED_DEV_SECRET
+        DEV_SECRET_PATH.parent.mkdir(parents=True, exist_ok=True)
+        generated = secrets.token_bytes(32)
+        DEV_SECRET_PATH.write_text(generated.hex(), encoding="utf-8")
+        _CACHED_DEV_SECRET = generated
+        return _CACHED_DEV_SECRET
+    except Exception:
+        # Ephemeral fallback if filesystem is read-only
+        return _EPHEMERAL_DEV_SECRET
 
 
 def validate_email(email: str) -> str:

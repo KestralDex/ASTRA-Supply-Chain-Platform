@@ -4,7 +4,7 @@ import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Check, Eye, EyeOff, Loader2, ShieldCheck, UserPlus } from "lucide-react";
-import { api } from "@/lib/api";
+import { api, setStoredAuthSession } from "@/lib/api";
 
 export default function SignupPage() {
   const router = useRouter();
@@ -39,10 +39,7 @@ export default function SignupPage() {
         organization,
         password,
       });
-      if (user.token && typeof window !== "undefined") {
-        window.sessionStorage.setItem("astra_token", user.token);
-        window.localStorage.removeItem("astra_token");
-      }
+      setStoredAuthSession(user);
       const nextParam =
         typeof window !== "undefined"
           ? new URLSearchParams(window.location.search).get("next")
